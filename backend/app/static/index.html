@@ -3,11 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RailYatra Split — Smart Indian Railways Break-Journey Finder</title>
+    <title>RailYatra Split — Indian Railways Break-Journey Timetable</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link
@@ -16,35 +16,117 @@
       crossorigin=""
     />
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"IBM Plex Sans"', "system-ui", "-apple-system", "sans-serif"],
+              mono: ['"IBM Plex Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
+            },
+            colors: {
+              paper: "#F5F3EE",
+              ink: "#141920",
+              rule: "#D6D3C8",
+              panel: "#EFECE4",
+              navy: "#0B2545",
+              "navy-soft": "#163A63",
+              signal: "#C2410C",
+              "signal-dark": "#9A3412",
+              rail: "#0F766E",
+              ochre: "#B45309",
+            },
+          },
+        },
+      };
+    </script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <style>
-      body { font-family: "Inter", system-ui, -apple-system, sans-serif; }
-      #route-map { height: 320px; width: 100%; z-index: 1; }
-      .hero-bg {
-        background:
-          radial-gradient(circle at 18% 15%, rgba(20, 184, 166, 0.25), transparent 45%),
-          radial-gradient(circle at 82% 10%, rgba(99, 102, 241, 0.35), transparent 48%),
-          linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
+      body {
+        font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+        background-color: #f5f3ee;
+        color: #141920;
+      }
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+      #route-map {
+        height: 330px;
+        width: 100%;
+        z-index: 1;
+      }
+      /* Subtle railway map styling */
+      .leaflet-tile-pane {
+        filter: saturate(0.82) contrast(1.02);
       }
       .track-line-1 {
-        background: repeating-linear-gradient(90deg, #0d9488 0 6px, transparent 6px 10px);
+        background: repeating-linear-gradient(90deg, #0f766e 0 6px, transparent 6px 10px);
       }
       .track-line-2 {
-        background: repeating-linear-gradient(90deg, #d97706 0 6px, transparent 6px 10px);
+        background: repeating-linear-gradient(90deg, #b45309 0 6px, transparent 6px 10px);
+      }
+      /* Perforated ticket-stub seam between route itinerary and actions */
+      .ticket-seam {
+        position: relative;
+        border-top: 1px dashed #c8c4b8;
+      }
+      .ticket-seam::before,
+      .ticket-seam::after {
+        content: "";
+        position: absolute;
+        top: -7px;
+        width: 14px;
+        height: 14px;
+        border-radius: 9999px;
+        background-color: #f5f3ee;
+        border: 1px solid #d6d3c8;
+      }
+      .ticket-seam::before {
+        left: -24px;
+        clip-path: inset(0 0 0 50%);
+      }
+      .ticket-seam::after {
+        right: -24px;
+        clip-path: inset(0 50% 0 0);
+      }
+      @media (min-width: 640px) {
+        .ticket-seam::before { left: -28px; }
+        .ticket-seam::after { right: -28px; }
+      }
+      /* Subtle active card accent */
+      .split-card.is-active {
+        border-color: #0b2545;
+        box-shadow: inset 3px 0 0 0 #0b2545, 0 2px 6px rgba(11, 37, 69, 0.08);
+      }
+      .nav-rule {
+        border-bottom: 3px solid #c2410c;
       }
     </style>
   </head>
-  <body class="min-h-screen overflow-x-clip bg-slate-50 text-slate-900 antialiased flex flex-col">
-    <!-- Top Hero + Header -->
-    <div class="hero-bg text-white pb-16">
-      <header class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-        <a href="/" class="flex min-w-0 items-center gap-2.5">
-          <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-400 to-indigo-500 text-sm font-extrabold text-white shadow-lg">
-            RY
-          </span>
-          <div>
-            <div class="text-base font-extrabold tracking-tight leading-tight">RailYatra Split</div>
-            <div class="text-[11px] font-medium text-indigo-200">Indian Railways Break-Journey Engine</div>
+  <body class="min-h-screen overflow-x-clip bg-paper text-ink antialiased flex flex-col">
+    <!-- Solid Railway Navy Header (no gradients, no glass pills) -->
+    <header class="bg-navy text-white nav-rule">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <a href="/" class="flex min-w-0 items-center gap-2.5 group">
+          <!-- Custom geometric track-split mark -->
+          <svg
+            width="30"
+            height="30"
+            viewBox="0 0 32 32"
+            fill="none"
+            aria-hidden="true"
+            class="shrink-0"
+          >
+            <rect width="32" height="32" rx="4" fill="#163A63" stroke="#2D5A88" stroke-width="1" />
+            <path d="M6 16H13L21 9H26" stroke="#2DD4BF" stroke-width="2.2" stroke-linecap="square" />
+            <path d="M13 16L21 23H26" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="square" stroke-dasharray="3 2.5" />
+            <rect x="11" y="13.5" width="5" height="5" transform="rotate(45 13.5 16)" fill="#FFFFFF" />
+          </svg>
+          <div class="leading-tight">
+            <div class="text-[15px] font-bold tracking-tight">RailYatra Split</div>
+            <div class="text-[10px] font-mono uppercase tracking-[0.12em] text-slate-300">
+              Break-Journey Timetable
+            </div>
           </div>
         </a>
 
@@ -52,59 +134,66 @@
           <button
             type="button"
             onclick="openScheduleLookup()"
-            class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur hover:bg-white/20 transition"
+            class="rounded-md border border-white/25 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/10 transition"
           >
             Train Schedule
           </button>
           <button
             type="button"
             onclick="toggleDrawer(true)"
-            class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur hover:bg-white/20 transition"
+            class="inline-flex items-center gap-2 rounded-md border border-amber-400/50 bg-[#133258] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#19406F] transition"
           >
-            <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span>10 AM Tatkal Prep</span>
-            <span id="nav-cd" class="hidden sm:inline rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-mono">--:--:--</span>
+            <span>Tatkal Prep</span>
+            <span
+              id="nav-cd"
+              class="hidden sm:inline rounded-sm bg-black/25 px-1.5 py-0.5 text-[11px] font-mono tabular text-amber-200"
+            >--:--:--</span>
           </button>
         </div>
-      </header>
+      </div>
+    </header>
 
-      <div class="mx-auto max-w-6xl px-4 pt-3 sm:pt-4">
-        <div class="max-w-3xl">
-          <div class="inline-flex flex-wrap items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium text-indigo-100 backdrop-blur">
-            <span id="stat-stations">Real Open Data</span>
-            <span class="text-white/40">•</span>
-            <span id="stat-trains">Indian Railways</span>
-            <span class="text-white/40">•</span>
-            <span id="stat-stops">Haversine Hub Routing</span>
-          </div>
-          <h1 class="mt-2.5 text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-            Direct train waitlisted?
-            <span class="bg-gradient-to-r from-teal-300 to-indigo-300 bg-clip-text text-transparent">Split it smartly.</span>
+    <!-- Main Content -->
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8 space-y-5">
+      <!-- Compact Utility Heading (Google Flights / Swiss Timetable spirit) -->
+      <div class="flex flex-wrap items-end justify-between gap-2 border-b border-rule pb-4">
+        <div class="min-w-0">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-navy">
+            Find a 2-leg connection when direct trains are waitlisted
           </h1>
-          <p class="mt-1.5 text-xs sm:text-sm text-slate-300">
-            Find realistic 2-leg break journeys (<code>A → B → C</code>) across Indian Railways hubs with safe buffers &amp; real map curves.
+          <p class="mt-0.5 text-xs sm:text-sm text-slate-600">
+            Search timed transfers (<span class="font-mono text-ink">A → B → C</span>) with buffer checks, estimated fares, and real station-to-station maps.
           </p>
         </div>
+        <div class="font-mono text-[11px] text-slate-500 tabular flex flex-wrap items-center gap-x-2 gap-y-0.5 shrink-0">
+          <span id="stat-stations">8,990 stations</span>
+          <span aria-hidden="true">·</span>
+          <span id="stat-trains">5,208 trains</span>
+          <span aria-hidden="true">·</span>
+          <span id="stat-stops">417,080 stops</span>
+        </div>
       </div>
-    </div>
 
-    <!-- Main Container Overlapping Hero -->
-    <main class="mx-auto w-full max-w-6xl flex-1 px-4 -mt-12 space-y-6 pb-12">
-      <!-- Floating Search Card -->
-      <section class="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-7 shadow-xl shadow-slate-900/5">
+      <!-- Ticket-Style Search Strip -->
+      <section class="rounded-lg border border-rule bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(11,37,69,0.05)]">
         <form id="route-form" class="space-y-4" autocomplete="off">
           <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_auto] items-end">
             <!-- FROM -->
             <div class="relative min-w-0">
-              <label for="from-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">From Station</label>
+              <label for="from-input" class="block text-[10px] font-mono font-semibold uppercase tracking-[0.12em] text-slate-500 mb-1">
+                From Station
+              </label>
               <input
                 id="from-input"
                 type="text"
                 placeholder="NDLS or New Delhi"
                 aria-autocomplete="list"
-                class="w-full min-h-[52px] rounded-2xl border border-slate-300 bg-slate-50/70 px-4 py-3 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-100 transition"
+                class="w-full min-h-[46px] rounded-md border border-rule bg-[#FAF9F6] px-3.5 py-2.5 text-sm font-medium text-ink placeholder:font-normal placeholder:text-slate-400 focus:border-navy focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy/15 transition"
               />
-              <ul id="from-dropdown" class="hidden absolute left-0 right-0 top-full z-30 mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl divide-y divide-slate-100"></ul>
+              <ul
+                id="from-dropdown"
+                class="hidden absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-md border border-rule bg-white shadow-lg divide-y divide-[#ECEAE2]"
+              ></ul>
             </div>
 
             <!-- Swap -->
@@ -112,122 +201,179 @@
               type="button"
               onclick="swapStations()"
               title="Swap origin and destination"
-              class="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-base font-bold text-slate-700 shadow-sm hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 transition mb-0.5"
+              class="mx-auto flex h-[42px] w-[42px] items-center justify-center rounded-md border border-rule bg-paper text-sm font-bold text-navy hover:border-navy hover:bg-white transition mb-[2px]"
             >
               ⇄
             </button>
 
             <!-- TO -->
             <div class="relative min-w-0">
-              <label for="to-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">To Station</label>
+              <label for="to-input" class="block text-[10px] font-mono font-semibold uppercase tracking-[0.12em] text-slate-500 mb-1">
+                To Station
+              </label>
               <input
                 id="to-input"
                 type="text"
                 placeholder="PNBE or Patna"
                 aria-autocomplete="list"
-                class="w-full min-h-[52px] rounded-2xl border border-slate-300 bg-slate-50/70 px-4 py-3 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-100 transition"
+                class="w-full min-h-[46px] rounded-md border border-rule bg-[#FAF9F6] px-3.5 py-2.5 text-sm font-medium text-ink placeholder:font-normal placeholder:text-slate-400 focus:border-navy focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy/15 transition"
               />
-              <ul id="to-dropdown" class="hidden absolute left-0 right-0 top-full z-30 mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl divide-y divide-slate-100"></ul>
+              <ul
+                id="to-dropdown"
+                class="hidden absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-md border border-rule bg-white shadow-lg divide-y divide-[#ECEAE2]"
+              ></ul>
             </div>
 
             <!-- Journey Date -->
             <div class="min-w-0 md:col-span-2 lg:col-span-1">
-              <label for="date-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Journey Date</label>
+              <label for="date-input" class="block text-[10px] font-mono font-semibold uppercase tracking-[0.12em] text-slate-500 mb-1">
+                Journey Date
+              </label>
               <input
                 id="date-input"
                 type="date"
-                class="w-full min-w-0 max-w-full min-h-[52px] rounded-2xl border border-slate-300 bg-slate-50/70 px-3.5 py-3 text-sm font-semibold text-slate-900 focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-100 transition"
+                class="w-full min-w-0 max-w-full min-h-[46px] rounded-md border border-rule bg-[#FAF9F6] px-3 py-2.5 text-sm font-mono font-medium text-ink focus:border-navy focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy/15 transition"
               />
             </div>
 
             <button
               type="submit"
-              class="min-h-[52px] w-full lg:w-auto rounded-2xl bg-gradient-to-r from-indigo-700 to-teal-700 px-6 py-3 text-sm font-bold text-white shadow-md hover:from-indigo-800 hover:to-teal-800 active:scale-[0.99] transition whitespace-nowrap"
+              class="min-h-[46px] w-full lg:w-auto rounded-md bg-signal px-6 py-2.5 text-sm font-semibold text-white hover:bg-signal-dark active:translate-y-[0.5px] transition whitespace-nowrap"
             >
               Find Routes
             </button>
           </div>
 
           <!-- Controls Row -->
-          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#EAE7DE] pt-3.5">
             <div class="flex min-w-0 flex-wrap items-center gap-2 text-xs">
-              <span class="font-semibold text-slate-500">Min Buffer:</span>
-              <div class="inline-flex rounded-full border border-slate-200 bg-slate-100 p-0.5">
-                <button type="button" data-buf="30" onclick="setMinBuf(30)" class="buf-btn rounded-full px-3 py-1 font-medium text-slate-600 transition">30m</button>
-                <button type="button" data-buf="45" onclick="setMinBuf(45)" class="buf-btn rounded-full bg-white px-3 py-1 font-bold text-indigo-800 shadow-sm transition">45m</button>
-                <button type="button" data-buf="60" onclick="setMinBuf(60)" class="buf-btn rounded-full px-3 py-1 font-medium text-slate-600 transition">60m</button>
-                <button type="button" data-buf="90" onclick="setMinBuf(90)" class="buf-btn rounded-full px-3 py-1 font-medium text-slate-600 transition">90m</button>
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                Min Buffer
+              </span>
+              <div class="inline-flex rounded-md border border-rule bg-paper p-0.5 font-mono tabular">
+                <button type="button" data-buf="30" onclick="setMinBuf(30)" class="buf-btn rounded-sm px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:text-ink transition">30m</button>
+                <button type="button" data-buf="45" onclick="setMinBuf(45)" class="buf-btn rounded-sm bg-navy px-2.5 py-1 text-[11px] font-semibold text-white transition">45m</button>
+                <button type="button" data-buf="60" onclick="setMinBuf(60)" class="buf-btn rounded-sm px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:text-ink transition">60m</button>
+                <button type="button" data-buf="90" onclick="setMinBuf(90)" class="buf-btn rounded-sm px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:text-ink transition">90m</button>
               </div>
-              <select id="max-buf-select" class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:border-indigo-500">
+              <select id="max-buf-select" class="rounded-md border border-rule bg-[#FAF9F6] px-2.5 py-1.5 text-xs font-medium text-ink focus:outline-none focus:border-navy">
                 <option value="180">Max wait: 3h</option>
                 <option value="240" selected>Max wait: 4h</option>
                 <option value="360">Max wait: 6h</option>
                 <option value="480">Max wait: 8h</option>
               </select>
-              <select id="class-select" onchange="if(resolveCode('from') && resolveCode('to')) runRouteSearch()" class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:border-indigo-500">
+              <select id="class-select" onchange="if(resolveCode('from') && resolveCode('to')) runRouteSearch()" class="rounded-md border border-rule bg-[#FAF9F6] px-2.5 py-1.5 text-xs font-medium text-ink focus:outline-none focus:border-navy">
                 <option value="">All Classes</option>
-                <option value="SL">SL (Sleeper)</option>
-                <option value="3A">3A (AC 3-Tier)</option>
-                <option value="2A">2A (AC 2-Tier)</option>
-                <option value="1A">1A (First AC)</option>
-                <option value="CC">CC (Chair Car)</option>
+                <option value="SL">SL — Sleeper</option>
+                <option value="3A">3A — AC 3-Tier</option>
+                <option value="2A">2A — AC 2-Tier</option>
+                <option value="1A">1A — First AC</option>
+                <option value="CC">CC — Chair Car</option>
               </select>
             </div>
 
             <div class="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
-              <span class="font-medium text-slate-400 mr-1">Popular:</span>
-              <button type="button" onclick="quickRoute('NDLS','PNBE')" class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-800 transition">NDLS → PNBE</button>
-              <button type="button" onclick="quickRoute('BCT','ADI')" class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-800 transition">BCT → ADI</button>
-              <button type="button" onclick="quickRoute('MAS','SBC')" class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-800 transition">MAS → SBC</button>
-              <button type="button" onclick="quickRoute('HWH','NDLS')" class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-800 transition">HWH → NDLS</button>
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500 mr-0.5">Quick</span>
+              <button type="button" onclick="quickRoute('NDLS','PNBE')" class="rounded-md border border-rule bg-[#FAF9F6] px-2 py-1 font-mono text-[11px] font-medium text-navy hover:border-navy hover:bg-white transition">NDLS→PNBE</button>
+              <button type="button" onclick="quickRoute('BCT','ADI')" class="rounded-md border border-rule bg-[#FAF9F6] px-2 py-1 font-mono text-[11px] font-medium text-navy hover:border-navy hover:bg-white transition">BCT→ADI</button>
+              <button type="button" onclick="quickRoute('MAS','SBC')" class="rounded-md border border-rule bg-[#FAF9F6] px-2 py-1 font-mono text-[11px] font-medium text-navy hover:border-navy hover:bg-white transition">MAS→SBC</button>
+              <button type="button" onclick="quickRoute('HWH','NDLS')" class="rounded-md border border-rule bg-[#FAF9F6] px-2 py-1 font-mono text-[11px] font-medium text-navy hover:border-navy hover:bg-white transition">HWH→NDLS</button>
             </div>
           </div>
-          <div id="recent-row" class="hidden flex flex-wrap items-center gap-1.5 text-[11px] pt-1"></div>
+          <div id="recent-row" class="hidden flex flex-wrap items-center gap-1.5 text-[11px]"></div>
         </form>
       </section>
 
-      <!-- Disclaimer Strip -->
-      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-2.5 text-xs text-amber-950">
-        <span class="min-w-0"><strong>Schedule Snapshot:</strong> Built on open-source DataMeet Indian Railways timetables. Verify live running status &amp; seat availability on official <strong>IRCTC / NTES</strong>.</span>
-        <span class="shrink-0 rounded-full bg-amber-200/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">No Bots · 100% Legal</span>
-      </div>
+      <!-- Quiet, Honest Data Note (replaces loud yellow banner) -->
+      <p class="text-[11px] leading-relaxed text-slate-600 px-0.5">
+        <span class="font-semibold text-ink">Timetable note:</span> Routes use the open DataMeet Indian Railways schedule snapshot. Always confirm live running status, running days, and seat availability on official <a href="https://www.irctc.co.in/nget/train-search" target="_blank" rel="noopener noreferrer" class="underline decoration-slate-400 hover:text-navy">IRCTC</a> / <a href="https://enquiry.indianrail.gov.in/" target="_blank" rel="noopener noreferrer" class="underline decoration-slate-400 hover:text-navy">NTES</a> before booking.
+      </p>
 
-      <!-- Status / Loading Skeleton -->
-      <div id="status-msg" class="hidden rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600 shadow-sm"></div>
+      <!-- Status / Loading State -->
+      <div id="status-msg" class="hidden rounded-lg border border-rule bg-white px-5 py-4 text-sm text-slate-700"></div>
 
-      <!-- Compact Welcome Hint Strip -->
-      <section id="welcome-grid" class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-xs text-slate-600 shadow-sm">
-        <span><strong class="text-teal-700">01</strong> Real junction pruning (no suburban traps)</span>
-        <span class="hidden sm:inline text-slate-300">|</span>
-        <span><strong class="text-indigo-700">02</strong> Risk-aware buffers &amp; class/fare estimates</span>
-        <span class="hidden sm:inline text-slate-300">|</span>
-        <span><strong class="text-amber-700">03</strong> Legal 10 AM Tatkal prep (browser-local)</span>
+      <!-- Useful Landing View: Departure-Board Style Popular Corridors (replaces 01/02/03 SaaS pitch) -->
+      <section id="welcome-grid" class="rounded-lg border border-rule bg-white overflow-hidden shadow-[0_1px_2px_rgba(11,37,69,0.04)]">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-panel px-4 py-2.5 border-b border-rule">
+          <h2 class="text-[11px] font-mono font-semibold uppercase tracking-[0.12em] text-navy">
+            Popular Break-Journey Corridors
+          </h2>
+          <span class="text-[11px] text-slate-500">Click any route to run a live search</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="text-[10px] font-mono uppercase tracking-wider text-slate-500 border-b border-[#E5E2D9] bg-[#FAF9F6]">
+              <tr>
+                <th class="px-4 py-2 font-semibold">Corridor</th>
+                <th class="px-4 py-2 font-semibold">Route</th>
+                <th class="px-4 py-2 font-semibold hidden sm:table-cell">Typical Transfer Zone</th>
+                <th class="px-4 py-2 font-semibold text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#ECEAE2]">
+              <tr onclick="quickRoute('NDLS','PNBE')" class="cursor-pointer hover:bg-[#FAF9F6] transition">
+                <td class="px-4 py-3 font-mono font-semibold text-navy whitespace-nowrap">NDLS → PNBE</td>
+                <td class="px-4 py-3 text-slate-700">New Delhi to Patna Jn</td>
+                <td class="px-4 py-3 text-slate-500 hidden sm:table-cell">Kanpur / Prayagraj / Pt. DD Upadhyaya</td>
+                <td class="px-4 py-3 text-right font-mono text-[11px] font-semibold text-signal whitespace-nowrap">Check splits →</td>
+              </tr>
+              <tr onclick="quickRoute('DBG','RXL')" class="cursor-pointer hover:bg-[#FAF9F6] transition">
+                <td class="px-4 py-3 font-mono font-semibold text-navy whitespace-nowrap">DBG → RXL</td>
+                <td class="px-4 py-3 text-slate-700">Darbhanga to Raxaul Jn</td>
+                <td class="px-4 py-3 text-slate-500 hidden sm:table-cell">Muzaffarpur Jn (regional link)</td>
+                <td class="px-4 py-3 text-right font-mono text-[11px] font-semibold text-signal whitespace-nowrap">Check splits →</td>
+              </tr>
+              <tr onclick="quickRoute('HWH','NDLS')" class="cursor-pointer hover:bg-[#FAF9F6] transition">
+                <td class="px-4 py-3 font-mono font-semibold text-navy whitespace-nowrap">HWH → NDLS</td>
+                <td class="px-4 py-3 text-slate-700">Howrah Jn to New Delhi</td>
+                <td class="px-4 py-3 text-slate-500 hidden sm:table-cell">Gaya / Pt. DD Upadhyaya / Kanpur</td>
+                <td class="px-4 py-3 text-right font-mono text-[11px] font-semibold text-signal whitespace-nowrap">Check splits →</td>
+              </tr>
+              <tr onclick="quickRoute('BCT','ADI')" class="cursor-pointer hover:bg-[#FAF9F6] transition">
+                <td class="px-4 py-3 font-mono font-semibold text-navy whitespace-nowrap">BCT → ADI</td>
+                <td class="px-4 py-3 text-slate-700">Mumbai Central to Ahmedabad</td>
+                <td class="px-4 py-3 text-slate-500 hidden sm:table-cell">Surat / Vadodara Jn</td>
+                <td class="px-4 py-3 text-right font-mono text-[11px] font-semibold text-signal whitespace-nowrap">Check splits →</td>
+              </tr>
+              <tr onclick="quickRoute('MAS','SBC')" class="cursor-pointer hover:bg-[#FAF9F6] transition">
+                <td class="px-4 py-3 font-mono font-semibold text-navy whitespace-nowrap">MAS → SBC</td>
+                <td class="px-4 py-3 text-slate-700">Chennai Central to Bengaluru</td>
+                <td class="px-4 py-3 text-slate-500 hidden sm:table-cell">Katpadi / Jolarpettai</td>
+                <td class="px-4 py-3 text-right font-mono text-[11px] font-semibold text-signal whitespace-nowrap">Check splits →</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="border-t border-[#E5E2D9] bg-[#FAF9F6] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+          <span>Every split compares scheduled arrival + transfer buffer against next departure, highlighting overnight waits (00:30–04:30).</span>
+          <button type="button" onclick="toggleDrawer(true)" class="font-semibold text-navy hover:underline shrink-0">Open manual 10 AM Tatkal checklist →</button>
+        </div>
       </section>
 
       <!-- Route Summary Strip (appears after search) -->
-      <section id="summary-strip" class="hidden grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></section>
+      <section id="summary-strip" class="hidden grid gap-px bg-rule border border-rule rounded-lg overflow-hidden sm:grid-cols-2 lg:grid-cols-4"></section>
 
-      <!-- Results Layout: Left Cards + Right Sticky Map on Desktop -->
+      <!-- Results Layout: Left Ticket Cards + Right Sticky Map -->
       <div id="results-layout" class="hidden grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.95fr)] items-start">
         <!-- Left: Split Routes -->
-        <div class="min-w-0 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-base font-extrabold text-slate-900" id="splits-heading">Recommended 2-Leg Splits</h2>
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-sm">
-                <button type="button" data-sort="score" onclick="setSort('score')" class="sort-btn rounded-md bg-indigo-600 px-2.5 py-1 font-semibold text-white">Best</button>
-                <button type="button" data-sort="fastest" onclick="setSort('fastest')" class="sort-btn rounded-md px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900">Fastest</button>
-                <button type="button" data-sort="safest" onclick="setSort('safest')" class="sort-btn rounded-md px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900">Safest Wait</button>
+        <div class="min-w-0 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2.5">
+            <h2 class="text-sm font-bold text-navy uppercase tracking-wide font-mono" id="splits-heading">Recommended 2-Leg Splits</h2>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <div class="inline-flex rounded-md border border-rule bg-white p-0.5">
+                <button type="button" data-sort="score" onclick="setSort('score')" class="sort-btn rounded-sm bg-navy px-2.5 py-1 font-semibold text-white">Best</button>
+                <button type="button" data-sort="fastest" onclick="setSort('fastest')" class="sort-btn rounded-sm px-2.5 py-1 font-medium text-slate-600 hover:text-ink">Fastest</button>
+                <button type="button" data-sort="safest" onclick="setSort('safest')" class="sort-btn rounded-sm px-2.5 py-1 font-medium text-slate-600 hover:text-ink">Safest Wait</button>
               </div>
-              <label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-600 shadow-sm cursor-pointer">
-                <input id="hide-night-toggle" type="checkbox" onchange="renderSplits()" class="rounded text-indigo-600" />
+              <label class="inline-flex items-center gap-1.5 rounded-md border border-rule bg-white px-2.5 py-1.5 font-medium text-slate-700 cursor-pointer">
+                <input id="hide-night-toggle" type="checkbox" onchange="renderSplits()" class="rounded accent-navy" />
                 Hide late-night
               </label>
-              <label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-600 shadow-sm cursor-pointer">
-                <input id="skip-pass-toggle" type="checkbox" onchange="runRouteSearch()" class="rounded text-indigo-600" />
+              <label class="inline-flex items-center gap-1.5 rounded-md border border-rule bg-white px-2.5 py-1.5 font-medium text-slate-700 cursor-pointer">
+                <input id="skip-pass-toggle" type="checkbox" onchange="runRouteSearch()" class="rounded accent-navy" />
                 Skip Passenger
               </label>
-              <button type="button" onclick="copyShareLink()" class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 font-semibold text-indigo-800 hover:bg-indigo-100 shadow-sm transition">
+              <button type="button" onclick="copyShareLink()" class="inline-flex items-center gap-1 rounded-md border border-rule bg-panel px-2.5 py-1.5 font-semibold text-navy hover:bg-white transition">
                 Share Link
               </button>
             </div>
@@ -236,42 +382,41 @@
           <div id="splits-list" class="space-y-3"></div>
         </div>
 
-        <!-- Right: Sticky Interactive Map -->
+        <!-- Right: Sticky Interactive Map + Direct Comparison -->
         <div class="min-w-0 lg:sticky lg:top-4 space-y-4">
-          <section id="map-panel" class="hidden rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
-            <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-xs">
-              <span class="font-bold text-slate-900 truncate" id="map-title">Route Map Preview</span>
-              <span class="flex items-center gap-2.5 text-[11px] font-medium text-slate-500 shrink-0">
-                <span class="inline-flex items-center gap-1"><span class="h-1.5 w-3.5 rounded bg-teal-600 inline-block"></span>Leg 1</span>
-                <span class="inline-flex items-center gap-1"><span class="h-1.5 w-3.5 rounded bg-amber-500 inline-block"></span>Leg 2</span>
+          <section id="map-panel" class="hidden rounded-lg border border-rule bg-white overflow-hidden">
+            <div class="flex items-center justify-between border-b border-rule bg-panel px-3.5 py-2.5 text-xs gap-2">
+              <span class="font-mono font-semibold text-navy truncate" id="map-title">Route Map Preview</span>
+              <span class="flex items-center gap-2.5 text-[11px] font-mono text-slate-600 shrink-0">
+                <span class="inline-flex items-center gap-1"><span class="h-0.5 w-3.5 bg-rail inline-block"></span>L1</span>
+                <span class="inline-flex items-center gap-1"><span class="h-0.5 w-3.5 border-t-2 border-dashed border-ochre inline-block"></span>L2</span>
               </span>
             </div>
             <div id="route-map"></div>
-            <div id="map-caption" class="border-t border-slate-100 bg-slate-50 px-4 py-2 text-[11px] text-slate-600">
-              Click any split card to highlight its transfer hub and path.
+            <div id="map-caption" class="border-t border-[#E5E2D9] bg-[#FAF9F6] px-3.5 py-2 text-[11px] text-slate-600">
+              Select any split ticket to trace its transfer hub and rail path.
             </div>
           </section>
 
           <!-- Direct Trains Compact Panel -->
-          <section id="direct-section" class="hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm font-bold text-slate-900">Direct Trains (Compare)</h2>
-              <span id="direct-count" class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">0</span>
+          <section id="direct-section" class="hidden rounded-lg border border-rule bg-white overflow-hidden">
+            <div class="flex items-center justify-between border-b border-rule bg-panel px-3.5 py-2.5">
+              <h2 class="text-[11px] font-mono font-semibold uppercase tracking-wider text-navy">Direct Trains (Compare)</h2>
+              <span id="direct-count" class="rounded-sm bg-white border border-rule px-1.5 py-0.5 font-mono text-[11px] font-semibold text-navy tabular">0</span>
             </div>
-            <div id="direct-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100"></div>
+            <div id="direct-list" class="max-h-72 overflow-y-auto divide-y divide-[#ECEAE2] px-3.5"></div>
           </section>
         </div>
       </div>
     </main>
 
     <!-- IRCTC-Style Train Schedule Modal -->
-    <div id="train-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 sm:p-5 backdrop-blur-sm">
-      <div class="max-h-[90vh] w-full max-w-5xl flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden border border-slate-200">
-        <!-- Modal Header + Search -->
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 bg-slate-50">
-          <div class="flex items-center gap-3 flex-wrap">
-            <h3 id="modal-title" class="text-base font-extrabold text-slate-900">Train Schedule</h3>
-            <span id="modal-sub" class="text-xs text-slate-500"></span>
+    <div id="train-modal" onclick="if (event.target === this) closeModal()" class="hidden fixed inset-0 z-50 items-center justify-center bg-[#0B2545]/60 p-3 sm:p-5">
+      <div class="max-h-[90vh] w-full max-w-5xl flex flex-col rounded-lg bg-white shadow-2xl overflow-hidden border border-rule">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-4 py-3 bg-panel">
+          <div class="flex items-center gap-3 flex-wrap min-w-0">
+            <h3 id="modal-title" class="text-sm font-mono font-bold text-navy">Train Schedule</h3>
+            <span id="modal-sub" class="text-xs font-mono text-slate-500"></span>
           </div>
           <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
             <div class="relative w-56 sm:w-64">
@@ -279,12 +424,12 @@
                 id="train-lookup-input"
                 type="text"
                 autocomplete="off"
-                placeholder="Search train # or name (e.g., 12629)"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-indigo-600 focus:outline-none"
+                placeholder="Train # or name (e.g. 12629)"
+                class="w-full rounded-md border border-rule bg-white px-3 py-1.5 text-xs font-mono focus:border-navy focus:outline-none"
               />
-              <ul id="train-lookup-dd" class="hidden absolute left-0 right-0 top-full z-50 mt-1 max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl divide-y divide-slate-100"></ul>
+              <ul id="train-lookup-dd" class="hidden absolute left-0 right-0 top-full z-50 mt-1 max-h-56 overflow-y-auto rounded-md border border-rule bg-white shadow-xl divide-y divide-[#ECEAE2]"></ul>
             </div>
-            <button type="button" onclick="closeModal()" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200">✕</button>
+            <button id="close-modal-btn" type="button" aria-label="Close schedule modal" onclick="closeModal()" class="rounded-md border border-transparent px-2 py-1 text-slate-600 hover:border-rule hover:bg-white">✕</button>
           </div>
         </div>
         <div id="modal-body" class="overflow-y-auto flex-1 bg-white text-xs"></div>
@@ -292,55 +437,55 @@
     </div>
 
     <!-- 10 AM Tatkal Prep Slide-Over Drawer -->
-    <div id="tatkal-backdrop" class="hidden fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-xs" onclick="toggleDrawer(false)"></div>
-    <aside id="tatkal-drawer" class="fixed right-0 top-0 bottom-0 z-50 w-full max-w-md translate-x-full bg-white shadow-2xl transition-transform duration-200 flex flex-col">
-      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 bg-slate-50">
+    <div id="tatkal-backdrop" class="hidden fixed inset-0 z-40 bg-[#0B2545]/40" onclick="toggleDrawer(false)"></div>
+    <aside id="tatkal-drawer" class="fixed right-0 top-0 bottom-0 z-50 w-full max-w-md translate-x-full bg-white border-l border-rule shadow-2xl transition-transform duration-200 flex flex-col">
+      <div class="flex items-center justify-between border-b border-rule px-5 py-3.5 bg-navy text-white nav-rule">
         <div>
-          <h2 class="text-base font-bold text-slate-900">10 AM Tatkal Prep (Manual)</h2>
-          <p class="text-xs text-slate-500">100% legal · Zero server storage</p>
+          <h2 class="text-sm font-bold tracking-tight">10 AM Tatkal Prep (Manual)</h2>
+          <p class="text-[11px] font-mono text-slate-300">Browser-local · Zero server storage</p>
         </div>
-        <button type="button" onclick="toggleDrawer(false)" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200">✕</button>
+        <button type="button" onclick="toggleDrawer(false)" class="rounded-md px-2 py-1 text-slate-200 hover:bg-white/10">✕</button>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-5 space-y-5 text-sm">
-        <div class="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-teal-50 p-4 space-y-3">
-          <div class="flex items-center justify-between text-xs font-bold text-indigo-900">
-            <span>LIVE IST CLOCK</span>
-            <span id="ist-now" class="font-mono">--:--:-- IST</span>
+      <div class="flex-1 overflow-y-auto p-5 space-y-5 text-sm bg-[#FAF9F6]">
+        <div class="rounded-lg border border-rule bg-white p-4 space-y-3">
+          <div class="flex items-center justify-between font-mono text-[11px] font-semibold text-navy">
+            <span>IST REFERENCE CLOCK</span>
+            <span id="ist-now" class="tabular">--:--:-- IST</span>
           </div>
-          <div class="grid grid-cols-2 gap-2.5 text-center">
-            <div class="rounded-xl bg-white p-3 border border-indigo-100 shadow-sm">
-              <div class="text-[11px] font-medium text-slate-500">AC Tatkal (10:00)</div>
-              <div id="cd-ac" class="mt-0.5 text-lg font-extrabold font-mono text-indigo-800">--:--:--</div>
+          <div class="grid grid-cols-2 gap-px bg-rule border border-rule rounded-md overflow-hidden text-center">
+            <div class="bg-[#FAF9F6] p-3">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">AC Window · 10:00</div>
+              <div id="cd-ac" class="mt-1 text-lg font-bold font-mono tabular text-navy">--:--:--</div>
             </div>
-            <div class="rounded-xl bg-white p-3 border border-teal-100 shadow-sm">
-              <div class="text-[11px] font-medium text-slate-500">Sleeper (11:00)</div>
-              <div id="cd-sl" class="mt-0.5 text-lg font-extrabold font-mono text-teal-800">--:--:--</div>
+            <div class="bg-[#FAF9F6] p-3">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">SL Window · 11:00</div>
+              <div id="cd-sl" class="mt-1 text-lg font-bold font-mono tabular text-rail">--:--:--</div>
             </div>
           </div>
-          <label class="flex items-center gap-2 text-xs font-medium text-indigo-950 cursor-pointer">
-            <input id="chime-toggle" type="checkbox" class="rounded" />
-            Play alert chime at 09:50 AM &amp; 10:50 AM IST
+          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input id="chime-toggle" type="checkbox" class="rounded accent-navy" />
+            Alert chime at 09:50 AM &amp; 10:50 AM IST
           </label>
         </div>
 
         <div class="space-y-2.5">
           <div class="flex items-center justify-between">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Quick-Copy Passenger Card</h3>
-            <button type="button" onclick="clearTatkalCard()" class="text-xs font-semibold text-rose-600 hover:underline">Clear</button>
+            <h3 class="font-mono text-[11px] font-semibold uppercase tracking-wider text-navy">Quick-Copy Passenger Card</h3>
+            <button type="button" onclick="clearTatkalCard()" class="text-xs font-medium text-signal hover:underline">Clear</button>
           </div>
-          <p class="text-[11px] text-slate-500">Saved only in your browser <code>localStorage</code>.</p>
+          <p class="text-[11px] text-slate-500">Stored strictly in your browser <code>localStorage</code>.</p>
           <div class="grid gap-2">
             <div class="flex gap-1.5">
-              <input id="tk-name" oninput="saveTatkalCard()" placeholder="Passenger Full Name" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none" />
-              <button type="button" onclick="copyField('tk-name', this)" class="rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold hover:bg-slate-100">Copy</button>
+              <input id="tk-name" oninput="saveTatkalCard()" placeholder="Passenger Full Name" class="flex-1 min-w-0 rounded-md border border-rule bg-white px-3 py-2 text-xs focus:border-navy focus:outline-none" />
+              <button type="button" onclick="copyField('tk-name', this)" class="rounded-md border border-rule bg-panel px-3 text-xs font-semibold text-navy hover:bg-white">Copy</button>
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <div class="flex gap-1">
-                <input id="tk-age" oninput="saveTatkalCard()" placeholder="Age" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none" />
-                <button type="button" onclick="copyField('tk-age', this)" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold">Copy</button>
+              <div class="flex gap-1 min-w-0">
+                <input id="tk-age" oninput="saveTatkalCard()" placeholder="Age" class="w-full min-w-0 rounded-md border border-rule bg-white px-3 py-2 text-xs font-mono focus:border-navy focus:outline-none" />
+                <button type="button" onclick="copyField('tk-age', this)" class="rounded-md border border-rule bg-panel px-2.5 text-xs font-semibold text-navy hover:bg-white">Copy</button>
               </div>
-              <select id="tk-berth" onchange="saveTatkalCard()" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs bg-white">
+              <select id="tk-berth" onchange="saveTatkalCard()" class="rounded-md border border-rule bg-white px-2.5 py-2 text-xs">
                 <option value="No Preference">No Preference</option>
                 <option value="Lower">Lower</option>
                 <option value="Middle">Middle</option>
@@ -350,26 +495,26 @@
               </select>
             </div>
             <div class="flex gap-1.5">
-              <input id="tk-train" oninput="saveTatkalCard()" placeholder="Train No (click 'Tatkal Prep' on a leg)" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none" />
-              <button type="button" onclick="copyField('tk-train', this)" class="rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold hover:bg-slate-100">Copy</button>
+              <input id="tk-train" oninput="saveTatkalCard()" placeholder="Train No (click 'Tatkal Prep' on a card)" class="flex-1 min-w-0 rounded-md border border-rule bg-white px-3 py-2 text-xs font-mono focus:border-navy focus:outline-none" />
+              <button type="button" onclick="copyField('tk-train', this)" class="rounded-md border border-rule bg-panel px-3 text-xs font-semibold text-navy hover:bg-white">Copy</button>
             </div>
           </div>
         </div>
 
-        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs text-slate-700">
-          <div class="font-bold text-slate-900">Manual Booking Checklist</div>
-          <label class="flex gap-2"><input type="checkbox" /> Save passengers in IRCTC's official <strong>Master List</strong></label>
-          <label class="flex gap-2"><input type="checkbox" /> Fund IRCTC eWallet or keep UPI app ready</label>
-          <label class="flex gap-2"><input type="checkbox" /> Log in manually at 09:56 AM (AC) / 10:56 AM (SL)</label>
-          <label class="flex gap-2"><input type="checkbox" /> Carry matching original Govt ID proof</label>
-          <div class="pt-2 border-t border-slate-200 text-[11px] text-slate-500">
-            Compliant with Section 143, Railways Act 1989 — no automation, bots, or CAPTCHA bypass.
+        <div class="rounded-lg border border-rule bg-white p-4 space-y-2 text-xs text-slate-700">
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-wider text-navy">Manual Booking Checklist</div>
+          <label class="flex gap-2"><input type="checkbox" class="accent-navy" /> Pre-save passengers in IRCTC's official <strong>Master List</strong></label>
+          <label class="flex gap-2"><input type="checkbox" class="accent-navy" /> Fund IRCTC eWallet or keep UPI app unlocked</label>
+          <label class="flex gap-2"><input type="checkbox" class="accent-navy" /> Sign in manually around 09:56 AM (AC) / 10:56 AM (SL)</label>
+          <label class="flex gap-2"><input type="checkbox" class="accent-navy" /> Carry matching original Govt ID proof</label>
+          <div class="pt-2.5 border-t border-[#ECEAE2] text-[11px] text-slate-500">
+            Compliant with Section 143, Railways Act 1989 — manual helper only, no automated booking or CAPTCHA bypass.
           </div>
           <a
             href="https://www.irctc.co.in/nget/train-search"
             target="_blank"
             rel="noopener noreferrer"
-            class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-700 to-teal-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:from-indigo-800 hover:to-teal-800 transition"
+            class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-md bg-signal px-4 py-2.5 text-xs font-semibold text-white hover:bg-signal-dark transition"
           >
             Open Official IRCTC Portal ↗
           </a>
@@ -378,12 +523,12 @@
     </aside>
 
     <!-- Toast -->
-    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-lg"></div>
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-md bg-navy px-4 py-2 text-xs font-mono text-white shadow-lg border border-white/15"></div>
 
-    <footer class="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
+    <footer class="border-t border-rule bg-panel py-4 text-[11px] text-slate-600">
       <div class="mx-auto max-w-6xl px-4 flex flex-wrap items-center justify-between gap-2">
-        <span><strong>RailYatra Split</strong> · Open-Source Break-Journey Router</span>
-        <span>Always verify live availability on official IRCTC / NTES.</span>
+        <span><strong class="text-navy">RailYatra Split</strong> · Open DataMeet Timetable · Manual helper only (Section 143 compliant)</span>
+        <span>Not affiliated with Indian Railways or IRCTC. Verify live status before travel.</span>
       </div>
     </footer>
 
@@ -443,7 +588,7 @@
         const el = document.getElementById("toast");
         el.textContent = msg;
         el.classList.remove("hidden");
-        setTimeout(() => el.classList.add("hidden"), 1800);
+        setTimeout(() => el.classList.add("hidden"), 2000);
       }
 
       async function loadStats() {
@@ -451,9 +596,9 @@
           const res = await fetch("/health");
           if (!res.ok) return;
           const d = await res.json();
-          if (d.stations) document.getElementById("stat-stations").textContent = `${d.stations.toLocaleString()} Stations`;
-          if (d.trains) document.getElementById("stat-trains").textContent = `${d.trains.toLocaleString()} Trains`;
-          if (d.stops) document.getElementById("stat-stops").textContent = `${d.stops.toLocaleString()} Stops`;
+          if (d.stations) document.getElementById("stat-stations").textContent = `${d.stations.toLocaleString()} stations`;
+          if (d.trains) document.getElementById("stat-trains").textContent = `${d.trains.toLocaleString()} trains`;
+          if (d.stops) document.getElementById("stat-stops").textContent = `${d.stops.toLocaleString()} stops`;
         } catch {}
       }
 
@@ -462,8 +607,8 @@
         document.querySelectorAll(".buf-btn").forEach((btn) => {
           const active = Number(btn.dataset.buf) === val;
           btn.className = active
-            ? "buf-btn rounded-full bg-white px-3 py-1 font-bold text-indigo-800 shadow-sm transition"
-            : "buf-btn rounded-full px-3 py-1 font-medium text-slate-600 transition";
+            ? "buf-btn rounded-sm bg-navy px-2.5 py-1 text-[11px] font-semibold text-white transition"
+            : "buf-btn rounded-sm px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:text-ink transition";
         });
       }
 
@@ -472,8 +617,8 @@
         document.querySelectorAll(".sort-btn").forEach((btn) => {
           const active = btn.dataset.sort === mode;
           btn.className = active
-            ? "sort-btn rounded-md bg-indigo-600 px-2.5 py-1 font-semibold text-white"
-            : "sort-btn rounded-md px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900";
+            ? "sort-btn rounded-sm bg-navy px-2.5 py-1 font-semibold text-white"
+            : "sort-btn rounded-sm px-2.5 py-1 font-medium text-slate-600 hover:text-ink";
         });
         renderSplits();
       }
@@ -532,8 +677,8 @@
               ul.innerHTML = items
                 .map(
                   (st, i) => `
-                  <li data-i="${i}" onmousedown="pickStation('${which}','${escapeHtml(st.code)}','${escapeHtml(st.code + " — " + st.name)}')" class="st-opt flex items-center justify-between px-4 py-2.5 text-xs cursor-pointer hover:bg-indigo-50">
-                    <span><strong class="text-indigo-800">${escapeHtml(st.code)}</strong> — ${escapeHtml(st.name)}</span>
+                  <li data-i="${i}" onmousedown="pickStation('${which}','${escapeHtml(st.code)}','${escapeHtml(st.code + " — " + st.name)}')" class="st-opt flex items-center justify-between px-3.5 py-2 text-xs cursor-pointer hover:bg-paper">
+                    <span><strong class="font-mono text-navy">${escapeHtml(st.code)}</strong> — ${escapeHtml(st.name)}</span>
                     <span class="text-slate-400 ml-2 truncate">${escapeHtml(st.state)}</span>
                   </li>`
                 )
@@ -563,7 +708,7 @@
             return;
           }
           ul.querySelectorAll(".st-opt").forEach((el, idx) => {
-            el.classList.toggle("bg-indigo-50", idx === suggestActive[which]);
+            el.classList.toggle("bg-paper", idx === suggestActive[which]);
           });
         });
 
@@ -590,27 +735,24 @@
       function trainTypeBadge(leg) {
         const t = (leg.train_type || "").toUpperCase();
         const n = (leg.train_name || "").toLowerCase();
-        if (n.includes("rajdhani")) return `<span class="rounded bg-purple-100 px-1.5 py-0.5 text-[9px] font-bold text-purple-800 uppercase">Rajdhani</span>`;
-        if (n.includes("shatabdi")) return `<span class="rounded bg-sky-100 px-1.5 py-0.5 text-[9px] font-bold text-sky-800 uppercase">Shatabdi</span>`;
-        if (n.includes("duronto")) return `<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-800 uppercase">Duronto</span>`;
-        if (leg.is_passenger) return `<span class="rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-bold text-slate-700 uppercase">Passenger</span>`;
-        if (t === "SF" || n.includes("sf ") || n.includes("superfast")) return `<span class="rounded bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold text-indigo-800 uppercase">SF</span>`;
-        if (t) return `<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 uppercase">${escapeHtml(t)}</span>`;
+        if (n.includes("rajdhani")) return `<span class="rounded-sm bg-[#F3E8E8] border border-[#DFC2C2] px-1 py-px text-[9px] font-mono font-semibold text-[#7F1D1D] uppercase">Raj</span>`;
+        if (n.includes("shatabdi")) return `<span class="rounded-sm bg-[#E6EFF8] border border-[#BDD2E8] px-1 py-px text-[9px] font-mono font-semibold text-navy uppercase">Sht</span>`;
+        if (n.includes("duronto")) return `<span class="rounded-sm bg-[#E6F4EE] border border-[#BBDAC9] px-1 py-px text-[9px] font-mono font-semibold text-[#14532D] uppercase">Dur</span>`;
+        if (leg.is_passenger) return `<span class="rounded-sm bg-panel border border-rule px-1 py-px text-[9px] font-mono font-semibold text-slate-600 uppercase">Pass</span>`;
+        if (t === "SF" || n.includes("sf ") || n.includes("superfast")) return `<span class="rounded-sm bg-[#E8EEF5] border border-[#C6D4E3] px-1 py-px text-[9px] font-mono font-semibold text-navy uppercase">SF</span>`;
+        if (t) return `<span class="rounded-sm bg-paper border border-rule px-1 py-px text-[9px] font-mono font-semibold text-slate-600 uppercase">${escapeHtml(t)}</span>`;
         return "";
       }
 
       function copyShareLink() {
         navigator.clipboard.writeText(window.location.href).catch(() => {});
-        showToast("Shareable route link copied!");
+        showToast("Route link copied to clipboard");
       }
 
       function plotSplit(split) {
         activeHubCode = split.hub.code;
         document.querySelectorAll(".split-card").forEach((c) => {
-          const isAct = c.dataset.hub === activeHubCode;
-          c.classList.toggle("ring-2", isAct);
-          c.classList.toggle("ring-indigo-500", isAct);
-          c.classList.toggle("border-indigo-300", isAct);
+          c.classList.toggle("is-active", c.dataset.hub === activeHubCode);
         });
 
         const panel = document.getElementById("map-panel");
@@ -627,36 +769,35 @@
         initMap();
         routeLayer.clearLayers();
         document.getElementById("map-title").textContent = `${split.leg1.from_code} → ${split.hub.code} → ${split.leg2.to_code}`;
-        document.getElementById("map-caption").innerHTML = `Transfer at <strong>${escapeHtml(split.hub.name)} (${escapeHtml(split.hub.code)})</strong> · Wait <strong>${fmtDur(split.wait_min)}</strong> · ${pts1.length + pts2.length - 1} real stops plotted`;
+        document.getElementById("map-caption").innerHTML = `Transfer at <strong class="text-navy">${escapeHtml(split.hub.name)} (${escapeHtml(split.hub.code)})</strong> · Wait <strong class="font-mono">${fmtDur(split.wait_min)}</strong> · ${pts1.length + pts2.length - 1} stops plotted`;
 
         const all = [];
         if (pts1.length >= 2) {
-          L.polyline(pts1, { color: "#0d9488", weight: 4.5, opacity: 0.9 }).addTo(routeLayer);
+          L.polyline(pts1, { color: "#0f766e", weight: 4, opacity: 0.92 }).addTo(routeLayer);
           all.push(...pts1);
         }
         if (pts2.length >= 2) {
-          L.polyline(pts2, { color: "#d97706", weight: 4.5, dashArray: "7,6", opacity: 0.9 }).addTo(routeLayer);
+          L.polyline(pts2, { color: "#b45309", weight: 4, dashArray: "7,6", opacity: 0.92 }).addTo(routeLayer);
           all.push(...pts2);
         }
-        // Subtle intermediate station dots along real track curve
         (split.leg1.path || []).slice(1, -1).forEach(st => {
-          L.circleMarker([st.lat, st.lng], { radius: 3, color: "#0f766e", fillColor: "#ffffff", weight: 1.5, fillOpacity: 1 })
+          L.circleMarker([st.lat, st.lng], { radius: 2.8, color: "#0f766e", fillColor: "#ffffff", weight: 1.5, fillOpacity: 1 })
             .bindPopup(`${escapeHtml(st.code)} — ${escapeHtml(st.name)} (Leg 1)`)
             .addTo(routeLayer);
         });
         (split.leg2.path || []).slice(1, -1).forEach(st => {
-          L.circleMarker([st.lat, st.lng], { radius: 3, color: "#b45309", fillColor: "#ffffff", weight: 1.5, fillOpacity: 1 })
+          L.circleMarker([st.lat, st.lng], { radius: 2.8, color: "#b45309", fillColor: "#ffffff", weight: 1.5, fillOpacity: 1 })
             .bindPopup(`${escapeHtml(st.code)} — ${escapeHtml(st.name)} (Leg 2)`)
             .addTo(routeLayer);
         });
-        pts1.slice(0, 1).forEach(p => L.circleMarker(p, { radius: 6.5, color: "#0f766e", fillColor: "#14b8a6", fillOpacity: 1, weight: 2 }).bindPopup(`Origin: ${split.leg1.from_code}`).addTo(routeLayer));
+        pts1.slice(0, 1).forEach(p => L.circleMarker(p, { radius: 6, color: "#0f766e", fillColor: "#0f766e", fillOpacity: 1, weight: 2 }).bindPopup(`Origin: ${split.leg1.from_code}`).addTo(routeLayer));
         if (split.hub.lat != null) {
-          L.circleMarker([split.hub.lat, split.hub.lng], { radius: 8, color: "#3730a3", fillColor: "#ffffff", weight: 3, fillOpacity: 1 }).bindPopup(`Hub: ${split.hub.code} (${fmtDur(split.wait_min)} wait)`).addTo(routeLayer);
+          L.circleMarker([split.hub.lat, split.hub.lng], { radius: 7.5, color: "#0b2545", fillColor: "#ffffff", weight: 3, fillOpacity: 1 }).bindPopup(`Transfer Hub: ${split.hub.code} (${fmtDur(split.wait_min)} wait)`).addTo(routeLayer);
         }
-        pts2.slice(-1).forEach(p => L.circleMarker(p, { radius: 6.5, color: "#b45309", fillColor: "#f59e0b", fillOpacity: 1, weight: 2 }).bindPopup(`Destination: ${split.leg2.to_code}`).addTo(routeLayer));
+        pts2.slice(-1).forEach(p => L.circleMarker(p, { radius: 6, color: "#b45309", fillColor: "#b45309", fillOpacity: 1, weight: 2 }).bindPopup(`Destination: ${split.leg2.to_code}`).addTo(routeLayer));
         setTimeout(() => {
           map.invalidateSize();
-          if (all.length) map.fitBounds(all, { padding: [36, 36] });
+          if (all.length) map.fitBounds(all, { padding: [34, 34] });
         }, 60);
       }
 
@@ -673,7 +814,7 @@
         if (!sp) return;
         const txt = `Split via ${sp.hub.code} (${sp.hub.name}) | Wait ${fmtDur(sp.wait_min)} | Total ${fmtDur(sp.total_min)}\nLeg 1: ${sp.leg1.train_number} ${sp.leg1.train_name} (${sp.leg1.from_code} ${sp.leg1.dep_time} -> ${sp.leg1.to_code} ${sp.leg1.arr_time})\nLeg 2: ${sp.leg2.train_number} ${sp.leg2.train_name} (${sp.leg2.from_code} ${sp.leg2.dep_time} -> ${sp.leg2.to_code} ${sp.leg2.arr_time})`;
         navigator.clipboard.writeText(txt).catch(() => {});
-        showToast(`Copied ${sp.hub.code} split route!`);
+        showToast(`Copied ${sp.hub.code} itinerary`);
       }
 
       function renderSplits() {
@@ -683,12 +824,12 @@
         else if (currentSort === "safest") list.sort((a, b) => b.wait_min - a.wait_min);
         else list.sort((a, b) => a.score - b.score);
 
-        document.getElementById("splits-heading").textContent = `${list.length} Recommended 2-Leg Split${list.length === 1 ? "" : "s"}`;
+        document.getElementById("splits-heading").textContent = `${list.length} Break-Journey Option${list.length === 1 ? "" : "s"}`;
 
         if (!list.length) {
           document.getElementById("splits-list").innerHTML = `
-            <div class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600 shadow-sm">
-              No splits match the current filters. Try unchecking "Hide late-night" or increasing Max wait.
+            <div class="rounded-lg border border-rule bg-white p-5 text-sm text-slate-600">
+              No splits match these filters. Try unchecking <strong>Hide late-night</strong> or increasing <strong>Max wait</strong>.
             </div>`;
           return;
         }
@@ -697,8 +838,8 @@
           .map((sp) => {
             const isSafe = sp.buffer_label === "Safe Buffer";
             const bufBadge = isSafe
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-              : "bg-amber-50 text-amber-800 border-amber-200";
+              ? "bg-[#ECFDF3] text-[#14532D] border-[#BBF7D0]"
+              : "bg-[#FEF6E7] text-[#92400E] border-[#F2D399]";
             const isActive = sp.hub.code === activeHubCode;
             const dep1Min = parseHm(sp.leg1.dep_time);
             const arr1DayOff = Math.floor((dep1Min + (sp.leg1.duration_min || 0)) / 1440);
@@ -707,82 +848,84 @@
             const dOrig = currentJourneyDate ? fmtDateOffset(currentJourneyDate, 0) : "";
             const dHub = currentJourneyDate ? fmtDateOffset(currentJourneyDate, arr1DayOff) : "";
             const dDst = currentJourneyDate ? fmtDateOffset(currentJourneyDate, arr2DayOff) : "";
-            const dayDiff1 = arr1DayOff > 0 ? `<sup class="text-[10px] text-indigo-600 font-bold">+${arr1DayOff}d</sup>` : "";
-            const dayDiff2 = arr2DayOff > 0 ? `<sup class="text-[10px] text-amber-600 font-bold">+${arr2DayOff}d</sup>` : "";
+            const dayDiff1 = arr1DayOff > 0 ? `<sup class="text-[9px] text-navy font-bold">+${arr1DayOff}d</sup>` : "";
+            const dayDiff2 = arr2DayOff > 0 ? `<sup class="text-[9px] text-ochre font-bold">+${arr2DayOff}d</sup>` : "";
 
             return `
               <article
                 data-hub="${escapeHtml(sp.hub.code)}"
                 onclick="plotSplit(rawSplits.find(x => x.hub.code === '${escapeHtml(sp.hub.code)}'))"
-                class="split-card cursor-pointer rounded-2xl border ${isActive ? "border-indigo-300 ring-2 ring-indigo-500" : "border-slate-200"} bg-white p-4 sm:p-5 shadow-sm hover:border-indigo-300 transition space-y-4"
+                class="split-card ${isActive ? "is-active" : ""} cursor-pointer rounded-lg border border-rule bg-white px-4 py-3.5 sm:px-5 sm:py-4 hover:border-navy/60 transition space-y-3"
               >
+                <!-- Ticket Header Row -->
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex min-w-0 flex-wrap items-center gap-2">
-                    <span class="rounded-lg bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-xs font-bold text-indigo-800">
-                      via ${escapeHtml(sp.hub.code)} · ${escapeHtml(sp.hub.name)}
+                  <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span class="rounded-sm bg-navy px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
+                      via ${escapeHtml(sp.hub.code)}
                     </span>
-                    <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${bufBadge}">
-                      Wait ${fmtDur(sp.wait_min)} · ${sp.buffer_label}
+                    <span class="text-xs font-semibold text-ink truncate">${escapeHtml(sp.hub.name)}</span>
+                    <span class="rounded-sm border px-2 py-0.5 font-mono text-[10px] font-semibold ${bufBadge}">
+                      ${fmtDur(sp.wait_min)} wait · ${isSafe ? "Safe" : "Tight"}
                     </span>
-                    ${sp.overnight_warning ? `<span class="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-800">Late-night</span>` : ""}
+                    ${sp.overnight_warning ? `<span class="rounded-sm border border-[#E5B8B8] bg-[#FDF2F2] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#991B1B]">Late-night</span>` : ""}
                   </div>
-                  <div class="text-right">
-                    <span class="text-sm font-extrabold text-slate-900">${fmtDur(sp.total_min)}</span>
-                    <span class="block text-[10px] uppercase tracking-wide text-slate-400">Total trip</span>
+                  <div class="text-right shrink-0">
+                    <span class="font-mono text-sm font-bold tabular text-navy">${fmtDur(sp.total_min)}</span>
+                    <span class="block text-[9px] font-mono uppercase tracking-wider text-slate-400">total</span>
                   </div>
                 </div>
 
-                <!-- Visual Journey Timeline -->
-                <div class="rounded-xl bg-slate-50/90 border border-slate-100 p-2.5 sm:p-3.5">
+                <!-- Railway Timetable Track Row -->
+                <div class="rounded-md bg-[#FAF9F6] border border-[#E5E2D9] px-2.5 py-2.5 sm:px-3.5">
                   <div class="grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 sm:gap-3 text-xs">
                     <div class="text-left">
-                      <div class="text-sm sm:text-base font-extrabold text-slate-900">${sp.leg1.dep_time}</div>
-                      <div class="text-[11px] font-semibold text-slate-500">${escapeHtml(sp.leg1.from_code)}${dOrig ? ` · ${dOrig}` : ""}</div>
+                      <div class="font-mono text-sm sm:text-base font-bold tabular text-ink">${sp.leg1.dep_time}</div>
+                      <div class="font-mono text-[10px] font-semibold text-slate-500">${escapeHtml(sp.leg1.from_code)}${dOrig ? ` · ${dOrig}` : ""}</div>
                     </div>
 
                     <div class="text-center min-w-0 sm:min-w-[60px]">
                       <div class="flex items-center justify-center gap-1 flex-wrap">
-                        <button type="button" onclick="event.stopPropagation(); openTrainModal('${escapeHtml(sp.leg1.train_number)}')" title="Open IRCTC-style schedule" class="text-[10px] font-bold text-teal-700 underline decoration-teal-300 hover:text-teal-900">${escapeHtml(sp.leg1.train_number)}</button>
-                        <span class="text-[10px] text-slate-500">· ${fmtDur(sp.leg1.duration_min)}</span>
+                        <button type="button" onclick="event.stopPropagation(); openTrainModal('${escapeHtml(sp.leg1.train_number)}')" title="Open full train timetable" class="font-mono text-[10px] font-bold text-rail underline decoration-rail/40 hover:text-ink">${escapeHtml(sp.leg1.train_number)}</button>
+                        <span class="font-mono text-[10px] text-slate-500 tabular">${fmtDur(sp.leg1.duration_min)}</span>
                         ${trainTypeBadge(sp.leg1)}
                       </div>
-                      <div class="my-1 h-0.5 track-line-1 w-full"></div>
-                      <div class="text-[10px] text-slate-400 truncate">${escapeHtml(sp.leg1.classes || "—")}</div>
+                      <div class="my-1.5 h-0.5 track-line-1 w-full"></div>
+                      <div class="font-mono text-[9px] text-slate-500 truncate">${escapeHtml(sp.leg1.classes || "—")}</div>
                     </div>
 
-                    <div class="text-center px-2 py-1 rounded-lg bg-white border border-indigo-200 shadow-xs">
-                      <div class="text-[11px] font-extrabold text-indigo-800">${escapeHtml(sp.hub.code)}</div>
-                      <div class="text-[10px] text-slate-500">${sp.leg1.arr_time}${dayDiff1}${dHub ? ` · ${dHub}` : ""}</div>
+                    <div class="text-center px-2 py-1 rounded-sm bg-white border border-navy/30">
+                      <div class="font-mono text-[11px] font-bold text-navy">${escapeHtml(sp.hub.code)}</div>
+                      <div class="font-mono text-[10px] text-slate-500 tabular">${sp.leg1.arr_time}${dayDiff1}${dHub ? ` · ${dHub}` : ""}</div>
                     </div>
 
                     <div class="text-center min-w-0 sm:min-w-[60px]">
                       <div class="flex items-center justify-center gap-1 flex-wrap">
-                        <button type="button" onclick="event.stopPropagation(); openTrainModal('${escapeHtml(sp.leg2.train_number)}')" title="Open IRCTC-style schedule" class="text-[10px] font-bold text-amber-700 underline decoration-amber-300 hover:text-amber-900">${escapeHtml(sp.leg2.train_number)}</button>
-                        <span class="text-[10px] text-slate-500">· ${fmtDur(sp.leg2.duration_min)}</span>
+                        <button type="button" onclick="event.stopPropagation(); openTrainModal('${escapeHtml(sp.leg2.train_number)}')" title="Open full train timetable" class="font-mono text-[10px] font-bold text-ochre underline decoration-ochre/40 hover:text-ink">${escapeHtml(sp.leg2.train_number)}</button>
+                        <span class="font-mono text-[10px] text-slate-500 tabular">${fmtDur(sp.leg2.duration_min)}</span>
                         ${trainTypeBadge(sp.leg2)}
                       </div>
-                      <div class="my-1 h-0.5 track-line-2 w-full"></div>
-                      <div class="text-[10px] text-slate-400 truncate">${escapeHtml(sp.leg2.classes || "—")}</div>
+                      <div class="my-1.5 h-0.5 track-line-2 w-full"></div>
+                      <div class="font-mono text-[9px] text-slate-500 truncate">${escapeHtml(sp.leg2.classes || "—")}</div>
                     </div>
 
                     <div class="text-right">
-                      <div class="text-sm sm:text-base font-extrabold text-slate-900">${sp.leg2.arr_time}${dayDiff2}</div>
-                      <div class="text-[11px] font-semibold text-slate-500">${escapeHtml(sp.leg2.to_code)}${dDst ? ` · ${dDst}` : ""}</div>
+                      <div class="font-mono text-sm sm:text-base font-bold tabular text-ink">${sp.leg2.arr_time}${dayDiff2}</div>
+                      <div class="font-mono text-[10px] font-semibold text-slate-500">${escapeHtml(sp.leg2.to_code)}${dDst ? ` · ${dDst}` : ""}</div>
                     </div>
                   </div>
                 </div>
 
-                <!-- Simplified Card Footer (Approx Fare + Legal IRCTC Handoff) -->
-                <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5" onclick="event.stopPropagation()">
+                <!-- Perforated Ticket Seam + Fares & Actions -->
+                <div class="ticket-seam pt-3 flex flex-wrap items-center justify-between gap-2 text-xs" onclick="event.stopPropagation()">
                   <div class="flex flex-wrap items-center gap-2 text-[11px]">
                     ${renderFareBadge(sp.approx_fares)}
-                    ${sp.total_distance_km ? `<span class="text-slate-400">~${sp.total_distance_km} km</span>` : ""}
+                    ${sp.total_distance_km ? `<span class="font-mono text-[10px] text-slate-500 tabular">~${sp.total_distance_km} km</span>` : ""}
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" onclick="copyRouteSummary('${escapeHtml(sp.hub.code)}')" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">Copy Plan</button>
-                    <button type="button" onclick="useInTatkal('${escapeHtml(sp.leg1.train_number)}')" class="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-800 hover:bg-indigo-100">Tatkal Prep</button>
-                    <button type="button" onclick="bookLegOnIrctc('${escapeHtml(sp.leg1.train_number)}','${escapeHtml(sp.leg1.from_code)}','${escapeHtml(sp.leg1.to_code)}','${sp.leg1.dep_time}',0,'Leg 1')" class="rounded-lg bg-teal-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-800 transition" title="Copy Leg 1 details &amp; open official IRCTC">Book L1 ↗</button>
-                    <button type="button" onclick="bookLegOnIrctc('${escapeHtml(sp.leg2.train_number)}','${escapeHtml(sp.leg2.from_code)}','${escapeHtml(sp.leg2.to_code)}','${sp.leg2.dep_time}',${dep2DayOff},'Leg 2')" class="rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700 transition" title="Copy Leg 2 details &amp; open official IRCTC">Book L2 ↗</button>
+                    <button type="button" onclick="copyRouteSummary('${escapeHtml(sp.hub.code)}')" class="rounded-md border border-rule bg-paper px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-white transition">Copy</button>
+                    <button type="button" onclick="useInTatkal('${escapeHtml(sp.leg1.train_number)}')" class="rounded-md border border-rule bg-white px-2.5 py-1 text-[11px] font-medium text-navy hover:border-navy transition">Tatkal Prep</button>
+                    <button type="button" onclick="bookLegOnIrctc('${escapeHtml(sp.leg1.train_number)}','${escapeHtml(sp.leg1.from_code)}','${escapeHtml(sp.leg1.to_code)}','${sp.leg1.dep_time}',0,'Leg 1')" class="rounded-md bg-rail px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90 transition" title="Copy Leg 1 details &amp; open official IRCTC">Book L1 ↗</button>
+                    <button type="button" onclick="bookLegOnIrctc('${escapeHtml(sp.leg2.train_number)}','${escapeHtml(sp.leg2.from_code)}','${escapeHtml(sp.leg2.to_code)}','${sp.leg2.dep_time}',${dep2DayOff},'Leg 2')" class="rounded-md bg-ochre px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90 transition" title="Copy Leg 2 details &amp; open official IRCTC">Book L2 ↗</button>
                   </div>
                 </div>
               </article>`;
@@ -807,80 +950,83 @@
         const haltCount = t.stops.filter(s => s.is_halt).length;
 
         body.innerHTML = `
-          <!-- IRCTC-Style Train Info Summary Row -->
-          <div class="grid grid-cols-2 sm:grid-cols-[auto_1.5fr_1fr_1fr_auto] gap-3 items-center border-b border-slate-200 bg-white px-5 py-3.5 text-xs">
+          <div class="grid grid-cols-2 sm:grid-cols-[auto_1.5fr_1fr_1fr_auto] gap-3 items-center border-b border-rule bg-white px-4 py-3 text-xs">
             <div>
-              <div class="text-[10px] font-semibold uppercase text-slate-400">Train No</div>
-              <div class="font-extrabold text-slate-900 text-sm">${escapeHtml(t.number)}</div>
+              <div class="text-[10px] font-mono uppercase text-slate-400">Train No</div>
+              <div class="font-mono font-bold text-navy text-sm">${escapeHtml(t.number)}</div>
             </div>
             <div>
-              <div class="text-[10px] font-semibold uppercase text-slate-400">Train Name</div>
-              <div class="font-bold text-slate-900">${escapeHtml(t.name)}</div>
+              <div class="text-[10px] font-mono uppercase text-slate-400">Train Name</div>
+              <div class="font-semibold text-ink">${escapeHtml(t.name)}</div>
             </div>
             <div>
-              <div class="text-[10px] font-semibold uppercase text-slate-400">From</div>
-              <div class="font-semibold text-slate-800">${escapeHtml(t.from_name || t.from_code)} (${escapeHtml(t.from_code)})</div>
+              <div class="text-[10px] font-mono uppercase text-slate-400">From</div>
+              <div class="font-medium text-slate-800">${escapeHtml(t.from_name || t.from_code)} (${escapeHtml(t.from_code)})</div>
             </div>
             <div>
-              <div class="text-[10px] font-semibold uppercase text-slate-400">To</div>
-              <div class="font-semibold text-slate-800">${escapeHtml(t.to_name || t.to_code)} (${escapeHtml(t.to_code)})</div>
+              <div class="text-[10px] font-mono uppercase text-slate-400">To</div>
+              <div class="font-medium text-slate-800">${escapeHtml(t.to_name || t.to_code)} (${escapeHtml(t.to_code)})</div>
             </div>
             <div class="col-span-2 sm:col-span-1 flex sm:flex-col items-center sm:items-end gap-1">
-              <span class="rounded bg-amber-100 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-900 uppercase">Running Days: Verify on NTES</span>
-              <span class="text-[10px] text-slate-500">${escapeHtml(t.classes || "Classes N/A")}</span>
+              <span class="rounded-sm bg-[#FEF6E7] border border-[#F2D399] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-[#92400E] uppercase">Run Days: Verify on NTES</span>
+              <span class="font-mono text-[10px] text-slate-500">${escapeHtml(t.classes || "Classes N/A")}</span>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-5 py-2 border-b border-slate-200 text-[11px] text-slate-600">
-            <span>Showing <strong>${visibleStops.length}</strong> ${showPassing ? "total stops (including passing)" : `scheduled halts (out of ${t.stops.length} track stations)`}</span>
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-[#FAF9F6] px-4 py-2 border-b border-rule text-[11px] text-slate-600">
+            <span>Showing <strong class="font-mono text-ink">${visibleStops.length}</strong> ${showPassing ? "total stops (including passing)" : `scheduled halts (of ${t.stops.length} track stations)`}</span>
             <label class="inline-flex items-center gap-1.5 font-medium cursor-pointer">
-              <input id="show-passing-chk" type="checkbox" ${showPassing ? "checked" : ""} onchange="renderTrainTable()" class="rounded text-indigo-600" />
+              <input id="show-passing-chk" type="checkbox" ${showPassing ? "checked" : ""} onchange="renderTrainTable()" class="rounded accent-navy" />
               Show passing stations (${t.stops.length - haltCount})
             </label>
           </div>
 
-          <!-- Deep Navy IRCTC-Style Schedule Table -->
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse min-w-[680px]">
-              <thead class="bg-[#0d2d6c] text-white text-[11px] font-bold">
+              <thead class="bg-navy text-white text-[10px] font-mono uppercase tracking-wider">
                 <tr>
                   <th class="px-4 py-2.5">S.N.</th>
-                  <th class="px-3 py-2.5">Station Code</th>
+                  <th class="px-3 py-2.5">Code</th>
                   <th class="px-3 py-2.5">Station Name</th>
-                  <th class="px-3 py-2.5">Arrival Time</th>
-                  <th class="px-3 py-2.5">Departure Time</th>
-                  <th class="px-3 py-2.5">Halt Time (mm:ss)</th>
-                  <th class="px-3 py-2.5">Est. Distance (km)</th>
+                  <th class="px-3 py-2.5">Arrival</th>
+                  <th class="px-3 py-2.5">Departure</th>
+                  <th class="px-3 py-2.5">Halt (mm:ss)</th>
+                  <th class="px-3 py-2.5">Est. Dist (km)</th>
                   <th class="px-4 py-2.5">Day</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-200">
+              <tbody class="divide-y divide-[#ECEAE2]">
                 ${visibleStops
                   .map(
                     (s, idx) => `
-                    <tr class="${s.is_halt ? "bg-white hover:bg-indigo-50/50" : "bg-slate-50/70 text-slate-400"}">
-                      <td class="px-4 py-2.5 font-medium">${idx + 1}</td>
-                      <td class="px-3 py-2.5 font-bold ${s.is_halt ? "text-[#0d2d6c]" : ""}">${escapeHtml(s.station_code)}</td>
-                      <td class="px-3 py-2.5 font-medium ${s.is_halt ? "text-slate-900" : ""}">${escapeHtml(s.station_name)}</td>
-                      <td class="px-3 py-2.5 font-mono">${idx === 0 ? "--" : s.arr_time}</td>
-                      <td class="px-3 py-2.5 font-mono">${idx === visibleStops.length - 1 ? "--" : s.dep_time}</td>
-                      <td class="px-3 py-2.5 font-mono">${fmtHalt(s.halt_min)}</td>
-                      <td class="px-3 py-2.5 font-mono">${s.distance_km != null ? s.distance_km : "--"}</td>
-                      <td class="px-4 py-2.5 font-semibold">${s.day}</td>
+                    <tr class="${s.is_halt ? "bg-white hover:bg-[#FAF9F6]" : "bg-paper/70 text-slate-400"}">
+                      <td class="px-4 py-2 font-mono tabular">${idx + 1}</td>
+                      <td class="px-3 py-2 font-mono font-semibold ${s.is_halt ? "text-navy" : ""}">${escapeHtml(s.station_code)}</td>
+                      <td class="px-3 py-2 font-medium ${s.is_halt ? "text-ink" : ""}">${escapeHtml(s.station_name)}</td>
+                      <td class="px-3 py-2 font-mono tabular">${idx === 0 ? "--" : s.arr_time}</td>
+                      <td class="px-3 py-2 font-mono tabular">${idx === visibleStops.length - 1 ? "--" : s.dep_time}</td>
+                      <td class="px-3 py-2 font-mono tabular">${fmtHalt(s.halt_min)}</td>
+                      <td class="px-3 py-2 font-mono tabular">${s.distance_km != null ? s.distance_km : "--"}</td>
+                      <td class="px-4 py-2 font-mono font-semibold tabular">${s.day}</td>
                     </tr>`
                   )
                   .join("")}
               </tbody>
             </table>
           </div>
-          <div class="px-5 py-2.5 bg-slate-50 border-t border-slate-200 text-[10px] text-slate-500">
-            Note: Intermediate distances are Haversine-scaled to the train's official total distance (${t.distance_km ? Math.round(t.distance_km) + " km" : "N/A"}). Verify running days &amp; live timings on IRCTC / NTES.
+          <div class="px-4 py-2.5 bg-panel border-t border-rule text-[10px] text-slate-600">
+            Intermediate distances are Haversine-scaled to the train's total distance (${t.distance_km ? Math.round(t.distance_km) + " km" : "N/A"}). Verify running days &amp; live timings on IRCTC / NTES.
           </div>`;
       }
 
-      function openScheduleLookup() {
+      function showModal() {
         const modal = document.getElementById("train-modal");
         modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      function openScheduleLookup() {
+        showModal();
         document.getElementById("train-lookup-input").focus();
         if (!currentTrainData) {
           openTrainModal("12629");
@@ -888,17 +1034,16 @@
       }
 
       async function openTrainModal(number) {
-        const modal = document.getElementById("train-modal");
         const body = document.getElementById("modal-body");
         document.getElementById("modal-title").textContent = `Train ${number}`;
         document.getElementById("modal-sub").textContent = "Loading schedule...";
         document.getElementById("train-lookup-dd").classList.add("hidden");
-        body.innerHTML = `<div class="py-10 text-center text-slate-500">Fetching train schedule...</div>`;
-        modal.classList.remove("hidden");
+        body.innerHTML = `<div class="py-10 text-center text-slate-500 font-mono text-xs">Fetching timetable...</div>`;
+        showModal();
 
         const res = await fetch(`/trains/${encodeURIComponent(number)}`);
         if (!res.ok) {
-          body.innerHTML = "<p class='p-6 text-red-600'>Train timetable not found.</p>";
+          body.innerHTML = "<p class='p-6 text-[#991B1B] font-mono'>Train timetable not found.</p>";
           return;
         }
         currentTrainData = await res.json();
@@ -920,7 +1065,7 @@
             const items = data.suggestions || [];
             if (!items.length) { dd.classList.add("hidden"); return; }
             dd.innerHTML = items
-              .map(tr => `<li onmousedown="openTrainModal('${escapeHtml(tr.number)}')" class="px-3 py-2 text-xs cursor-pointer hover:bg-indigo-50 flex justify-between gap-2"><span><strong class="text-indigo-800">${escapeHtml(tr.number)}</strong> — ${escapeHtml(tr.name)}</span><span class="text-slate-400 shrink-0">${escapeHtml(tr.from_code)}→${escapeHtml(tr.to_code)}</span></li>`)
+              .map(tr => `<li onmousedown="openTrainModal('${escapeHtml(tr.number)}')" class="px-3 py-2 text-xs cursor-pointer hover:bg-paper flex justify-between gap-2"><span><strong class="font-mono text-navy">${escapeHtml(tr.number)}</strong> — ${escapeHtml(tr.name)}</span><span class="font-mono text-slate-400 shrink-0">${escapeHtml(tr.from_code)}→${escapeHtml(tr.to_code)}</span></li>`)
               .join("");
             dd.classList.remove("hidden");
           }, 150);
@@ -935,8 +1080,17 @@
       })();
 
       function closeModal() {
-        document.getElementById("train-modal").classList.add("hidden");
+        const modal = document.getElementById("train-modal");
+        modal.classList.remove("flex");
+        modal.classList.add("hidden");
       }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeModal();
+          toggleDrawer(false);
+        }
+      });
 
       function useInTatkal(trainNo) {
         document.getElementById("tk-train").value = trainNo;
@@ -952,7 +1106,7 @@
         const maxBuf = document.getElementById("max-buf-select").value;
         const status = document.getElementById("status-msg");
         if (!f || !t) {
-          status.textContent = "Please enter both origin and destination stations.";
+          status.textContent = "Please enter both origin and destination station codes or names.";
           status.classList.remove("hidden");
           return;
         }
@@ -960,7 +1114,7 @@
         document.getElementById("welcome-grid").classList.add("hidden");
         document.getElementById("summary-strip").classList.add("hidden");
         document.getElementById("results-layout").classList.add("hidden");
-        status.innerHTML = `<div class="flex items-center gap-3"><span class="h-4 w-4 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin inline-block"></span>Searching 5,208 trains for <strong>${escapeHtml(f)} → ${escapeHtml(t)}</strong>...</div>`;
+        status.innerHTML = `<div class="flex items-center gap-3 font-mono text-xs"><span class="h-4 w-4 rounded-full border-2 border-navy border-t-transparent animate-spin inline-block"></span>Scanning 5,208 trains for <strong>${escapeHtml(f)} → ${escapeHtml(t)}</strong>...</div>`;
         status.classList.remove("hidden");
 
         try {
@@ -988,7 +1142,6 @@
           rawDirects = data.direct || [];
           activeHubCode = rawSplits[0]?.hub?.code || "";
 
-          // Summary Strip
           const fastestSplit = rawSplits.length ? Math.min(...rawSplits.map(s => s.total_min)) : null;
           const fastestDirect = rawDirects.length ? Math.min(...rawDirects.map(d => d.duration_min).filter(Boolean)) : null;
           const safeCount = rawSplits.filter(s => s.buffer_label === "Safe Buffer").length;
@@ -996,22 +1149,22 @@
           const tatkalLabel = data.tatkal_open_date ? fmtDateOffset(data.tatkal_open_date, 0) : "—";
           const strip = document.getElementById("summary-strip");
           strip.innerHTML = `
-            <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-              <div class="text-[11px] font-semibold uppercase text-slate-400">Break Journeys Found</div>
-              <div class="mt-0.5 text-lg font-extrabold text-indigo-800">${rawSplits.length} hubs <span class="text-xs font-medium text-emerald-700">(${safeCount} safe buffer)</span></div>
+            <div class="bg-white px-4 py-3">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Transfer Hubs</div>
+              <div class="mt-0.5 font-mono text-base font-bold tabular text-navy">${rawSplits.length} <span class="text-[11px] font-sans font-medium text-[#15803D]">(${safeCount} safe wait)</span></div>
             </div>
-            <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-              <div class="text-[11px] font-semibold uppercase text-slate-400">Fastest Split Trip</div>
-              <div class="mt-0.5 text-lg font-extrabold text-slate-900">${fastestSplit ? fmtDur(fastestSplit) : "None"}</div>
+            <div class="bg-white px-4 py-3">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Fastest Split</div>
+              <div class="mt-0.5 font-mono text-base font-bold tabular text-ink">${fastestSplit ? fmtDur(fastestSplit) : "None"}</div>
             </div>
-            <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-              <div class="text-[11px] font-semibold uppercase text-slate-400">Fastest Direct Train</div>
-              <div class="mt-0.5 text-lg font-extrabold text-slate-900">${fastestDirect ? fmtDur(fastestDirect) : "None"} <span class="text-xs font-medium text-slate-500">(${rawDirects.length} direct)</span></div>
+            <div class="bg-white px-4 py-3">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Fastest Direct</div>
+              <div class="mt-0.5 font-mono text-base font-bold tabular text-ink">${fastestDirect ? fmtDur(fastestDirect) : "None"} <span class="text-[11px] font-sans font-medium text-slate-500">(${rawDirects.length} found)</span></div>
             </div>
-            <div class="rounded-2xl border border-indigo-200 bg-indigo-50/60 px-4 py-3 shadow-sm">
-              <div class="text-[11px] font-semibold uppercase text-indigo-700">Booking Window (${escapeHtml(data.journey_date ? fmtDateOffset(data.journey_date, 0) : "—")})</div>
-              <div class="mt-0.5 text-xs font-bold text-slate-900">${escapeHtml(data.booking_status || "Check IRCTC")}</div>
-              <div class="text-[10px] text-slate-500">Tatkal: ${tatkalLabel} (10 AM AC / 11 AM SL) · Verify run-day on NTES</div>
+            <div class="bg-[#FAF9F6] px-4 py-3">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-navy">Booking · ${escapeHtml(data.journey_date ? fmtDateOffset(data.journey_date, 0) : "—")}</div>
+              <div class="mt-0.5 text-xs font-semibold text-ink">${escapeHtml(data.booking_status || "Check IRCTC")}</div>
+              <div class="text-[10px] text-slate-500">Tatkal: ${tatkalLabel} (10 AM AC / 11 AM SL)</div>
             </div>`;
           strip.classList.remove("hidden");
 
@@ -1027,13 +1180,13 @@
               .map(
                 (d) => `
                 <div class="py-2.5 text-xs space-y-0.5">
-                  <div class="flex justify-between gap-2 font-bold text-slate-900">
-                    <span class="truncate">${escapeHtml(d.train_number)} · ${escapeHtml(d.train_name)}</span>
-                    <button type="button" onclick="openTrainModal('${escapeHtml(d.train_number)}')" class="text-indigo-700 font-medium hover:underline shrink-0">Stops</button>
+                  <div class="flex justify-between gap-2 font-semibold text-ink">
+                    <span class="truncate"><span class="font-mono text-navy">${escapeHtml(d.train_number)}</span> · ${escapeHtml(d.train_name)}</span>
+                    <button type="button" onclick="openTrainModal('${escapeHtml(d.train_number)}')" class="font-mono text-[11px] text-rail hover:underline shrink-0">Stops</button>
                   </div>
-                  <div class="flex justify-between text-slate-600">
+                  <div class="flex justify-between font-mono text-[11px] text-slate-600 tabular">
                     <span>${d.dep_time} → ${d.arr_time}</span>
-                    <span class="font-semibold">${fmtDur(d.duration_min)}</span>
+                    <span class="font-semibold text-ink">${fmtDur(d.duration_min)}</span>
                   </div>
                 </div>`
               )
@@ -1042,12 +1195,11 @@
             document.getElementById("direct-section").classList.add("hidden");
           }
         } catch (err) {
-          status.innerHTML = `<span class="text-rose-700 font-medium">Error: ${escapeHtml(err.message)}</span>`;
+          status.innerHTML = `<span class="text-[#991B1B] font-mono text-xs">Error: ${escapeHtml(err.message)}</span>`;
           status.classList.remove("hidden");
         }
       }
 
-      // Tatkal Drawer & localStorage helpers
       function toggleDrawer(open) {
         document.getElementById("tatkal-backdrop").classList.toggle("hidden", !open);
         document.getElementById("tatkal-drawer").classList.toggle("translate-x-full", !open);
@@ -1083,7 +1235,7 @@
         if (!val) return;
         await navigator.clipboard.writeText(val).catch(() => {});
         const orig = btn.textContent;
-        btn.textContent = "Copied!";
+        btn.textContent = "Copied";
         setTimeout(() => btn.textContent = orig, 900);
       }
 
@@ -1135,12 +1287,12 @@
           .map((cls) => {
             const isSel = sel && cls === sel;
             const style = isSel
-              ? "bg-emerald-100 border-emerald-300 text-emerald-900 font-bold"
-              : "bg-slate-100 border-slate-200 text-slate-700 font-medium";
-            return `<span class="rounded-md border px-1.5 py-0.5 text-[10px] ${style}" title="Illustrative estimate — verify exact fare on IRCTC">${cls} ≈ ₹${fares[cls]}</span>`;
+              ? "bg-[#ECFDF3] border-[#86EFAC] text-[#14532D] font-bold"
+              : "bg-paper border-rule text-ink font-medium";
+            return `<span class="rounded-sm border px-1.5 py-0.5 font-mono text-[10px] tabular ${style}" title="Illustrative estimate — verify exact fare on IRCTC">${cls} ₹${fares[cls]}</span>`;
           })
           .join("");
-        return `<div class="flex flex-wrap items-center gap-1">${pills}<span class="text-[10px] text-slate-400 italic">est.</span></div>`;
+        return `<div class="flex flex-wrap items-center gap-1">${pills}<span class="font-mono text-[9px] text-slate-400">est.</span></div>`;
       }
 
       function saveRecentSearch(f, t) {
@@ -1160,8 +1312,8 @@
           const items = JSON.parse(localStorage.getItem("ry_recent") || "[]");
           if (!items.length) { row.classList.add("hidden"); return; }
           row.classList.remove("hidden");
-          row.innerHTML = `<span class="text-slate-400 font-medium mr-1">Recent:</span>` + items
-            .map(x => `<button type="button" onclick="quickRoute('${escapeHtml(x.f)}','${escapeHtml(x.t)}')" class="rounded-full border border-indigo-100 bg-indigo-50/70 px-2.5 py-0.5 font-semibold text-indigo-800 hover:bg-indigo-100 transition">${escapeHtml(x.f)} → ${escapeHtml(x.t)}</button>`)
+          row.innerHTML = `<span class="font-mono text-[10px] uppercase tracking-wider text-slate-400 mr-1">Recent</span>` + items
+            .map(x => `<button type="button" onclick="quickRoute('${escapeHtml(x.f)}','${escapeHtml(x.t)}')" class="rounded-sm border border-rule bg-paper px-2 py-0.5 font-mono text-[10px] font-medium text-navy hover:border-navy hover:bg-white transition">${escapeHtml(x.f)}→${escapeHtml(x.t)}</button>`)
             .join("");
         } catch { row.classList.add("hidden"); }
       }
@@ -1178,7 +1330,6 @@
         runRouteSearch();
       });
 
-      // Restore search automatically from shareable URL query params
       (function restoreFromUrl() {
         const params = new URLSearchParams(window.location.search);
         const f = params.get("from");
