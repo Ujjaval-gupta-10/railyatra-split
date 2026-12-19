@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RailYatra Split — Smart Indian Railways Break-Journey Finder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      crossorigin=""
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <style>
+      body { font-family: "Inter", system-ui, -apple-system, sans-serif; }
+      #route-map { height: 320px; width: 100%; z-index: 1; }
+      .hero-bg {
+        background:
+          radial-gradient(circle at 18% 15%, rgba(20, 184, 166, 0.25), transparent 45%),
+          radial-gradient(circle at 82% 10%, rgba(99, 102, 241, 0.35), transparent 48%),
+          linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
+      }
+      .track-line-1 {
+        background: repeating-linear-gradient(90deg, #0d9488 0 6px, transparent 6px 10px);
+      }
+      .track-line-2 {
+        background: repeating-linear-gradient(90deg, #d97706 0 6px, transparent 6px 10px);
+      }
+    </style>
+  </head>
+  <body class="min-h-screen bg-slate-50 text-slate-900 antialiased flex flex-col">
+    <!-- Top Hero + Header -->
+    <div class="hero-bg text-white pb-16">
+      <header class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+        <a href="/" class="flex items-center gap-2.5">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-400 to-indigo-500 text-sm font-extrabold text-white shadow-lg">
+            RY
+          </span>
+          <div>
+            <div class="text-base font-extrabold tracking-tight leading-tight">RailYatra Split</div>
+            <div class="text-[11px] font-medium text-indigo-200">Indian Railways Break-Journey Engine</div>
+          </div>
+        </a>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="openScheduleLookup()"
+            class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur hover:bg-white/20 transition"
+          >
+            Train Schedule
+          </button>
+          <button
+            type="button"
+            onclick="toggleDrawer(true)"
+            class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur hover:bg-white/20 transition"
+          >
+            <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>10 AM Tatkal Prep</span>
+            <span id="nav-cd" class="hidden sm:inline rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-mono">--:--:--</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="mx-auto max-w-6xl px-4 pt-3 sm:pt-4">
+        <div class="max-w-3xl">
+          <div class="inline-flex flex-wrap items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium text-indigo-100 backdrop-blur">
+            <span id="stat-stations">Real Open Data</span>
+            <span class="text-white/40">•</span>
+            <span id="stat-trains">Indian Railways</span>
+            <span class="text-white/40">•</span>
+            <span id="stat-stops">Haversine Hub Routing</span>
+          </div>
+          <h1 class="mt-2.5 text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            Direct train waitlisted?
+            <span class="bg-gradient-to-r from-teal-300 to-indigo-300 bg-clip-text text-transparent">Split it smartly.</span>
+          </h1>
+          <p class="mt-1.5 text-xs sm:text-sm text-slate-300">
+            Find realistic 2-leg break journeys (<code>A → B → C</code>) across Indian Railways hubs with safe buffers &amp; real map curves.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Container Overlapping Hero -->
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 -mt-12 space-y-6 pb-12">
+      <!-- Floating Search Card -->
+      <section class="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-7 shadow-xl shadow-slate-900/5">
+        <form id="route-form" class="space-y-4" autocomplete="off">
+          <div class="grid gap-3 md:grid-cols-[1fr_auto_1fr_auto_auto] items-end">
+            <!-- FROM -->
+            <div class="relative">
+              <label for="from-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">From Station</label>
+              <input
+                id="from-input"
+                type="text"
+                placeholder="NDLS or New Delhi"
+                aria-autocomplete="list"
+                class="w-full min-h-[52px] rounded-2xl border border-slate-300 bg-slate-50/70 px-4 py-3 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-100 transition"
+              />
+              <ul id="from-dropdown" class="hidden absolute left-0 right-0 top-full z-30 mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl divide-y divide-slate-100"></ul>
+            </div>
+
+            <!-- Swap -->
+            <button
+              type="button"
+              onclick="swapStations()"
+              title="Swap origin and destination"
+              class="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-base font-bold text-slate-700 shadow-sm hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 transition mb-0.5"
+            >
+              ⇄
+            </button>
+
+            <!-- TO -->
+            <div class="relative">
+              <label for="to-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">To Station</label>
+              <input
+                id="to-input"
+                type="text"
+                placeholder="PNBE or Patna"
+                aria-autocomplete="list"
+                class="w-full min-h-[52px] rounded-2xl border border-slate-300 bg-slate-50/70 px-4 py-3 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-100 transition"
+              />
+              <ul id="to-dropdown" class="hidden absolute left-0 right-0 top-full z-30 mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl divide-y divide-slate-100"></ul>
+            </div>
+
+            <!-- Journey Date -->
+            <div>
+              <label for="date-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Journey Date</label>
+              <input
+                id="date-input"
+                type="date"
+                class="w-full min-h-[52px] rounded-2xl border border-slate-300 bg-slate-50/70 px-3.5 py-3 text-sm font-semibold text-slate-900 focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-100 transition"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="min-h-[52px] rounded-2xl bg-gradient-to-r from-indigo-700 to-teal-700 px-7 py-3 text-sm font-bold text-white shadow-md hover:from-indigo-800 hover:to-teal-800 active:scale-[0.99] transition whitespace-nowrap"
+            >
+              Find Routes
+            </button>
+          </div>
+
+          <!-- Controls Row -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="font-semibold text-slate-500">Min Buffer:</span>
+              <div class="inline-flex rounded-full border border-slate-200 bg-slate-100 p-0.5">
+                <button type="button" data-buf="30" onclick="setMinBuf(30)" class="buf-btn rounded-full px-3 py-1 font-medium text-slate-600 transition">30m</button>
+                <button type="button" data-buf="45" onclick="setMinBuf(45)" class="buf-btn rounded-full bg-white px-3 py-1 font-bold text-indigo-800 shadow-sm transition">45m</button>
+                <button type="button" data-buf="60" onclick="setMinBuf(60)" class="buf-btn rounded-full px-3 py-1 font-medium text-slate-600 transition">60m</button>
+                <button type="button" data-buf="90" onclick="setMinBuf(90)" class="buf-btn rounded-full px-3 py-1 font-medium text-slate-600 transition">90m</button>
+              </div>
+              <select id="max-buf-select" class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:border-indigo-500">
+                <option value="180">Max wait: 3h</option>
+                <option value="240" selected>Max wait: 4h</option>
+                <option value="360">Max wait: 6h</option>
+                <option value="480">Max wait: 8h</option>
+              </select>
+              <select id="class-select" onchange="if(resolveCode('from') && resolveCode('to')) runRouteSearch()" class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:border-indigo-500">
+                <option value="">All Classes</option>
+                <option value="SL">SL (Sleeper)</option>
+                <option value="3A">3A (AC 3-Tier)</option>
+                <option value="2A">2A (AC 2-Tier)</option>
+                <option value="1A">1A (First AC)</option>
+                <option value="CC">CC (Chair Car)</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <span class="font-medium text-slate-400 mr-1">Popular:</span>
+              <button type="button" onclick="quickRoute('NDLS','PNBE')" class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-800 transition">NDLS → PNBE</button>
+              <button type="button" onclick="quickRoute('BCT','ADI')" class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-800 transition">BCT → ADI</button>
+              <button type="button" onclick="quickRoute('MAS','SBC')" class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-800 transition">MAS → SBC</button>
+              <button type="button" onclick="quickRoute('HWH','NDLS')" class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-800 transition">HWH → NDLS</button>
+            </div>
+          </div>
+          <div id="recent-row" class="hidden flex flex-wrap items-center gap-1.5 text-[11px] pt-1"></div>
+        </form>
+      </section>
+
+      <!-- Disclaimer Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-2.5 text-xs text-amber-950">
+        <span><strong>Schedule Snapshot:</strong> Built on open-source DataMeet Indian Railways timetables. Verify live running status &amp; seat availability on official <strong>IRCTC / NTES</strong>.</span>
+        <span class="rounded-full bg-amber-200/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">No Bots · 100% Legal</span>
+      </div>
+
+      <!-- Status / Loading Skeleton -->
+      <div id="status-msg" class="hidden rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600 shadow-sm"></div>
+
+      <!-- Compact Welcome Hint Strip -->
+      <section id="welcome-grid" class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-xs text-slate-600 shadow-sm">
+        <span><strong class="text-teal-700">01</strong> Real junction pruning (no suburban traps)</span>
+        <span class="hidden sm:inline text-slate-300">|</span>
+        <span><strong class="text-indigo-700">02</strong> Risk-aware buffers &amp; class/fare estimates</span>
+        <span class="hidden sm:inline text-slate-300">|</span>
+        <span><strong class="text-amber-700">03</strong> Legal 10 AM Tatkal prep (browser-local)</span>
+      </section>
+
+      <!-- Route Summary Strip (appears after search) -->
+      <section id="summary-strip" class="hidden grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></section>
+
+      <!-- Results Layout: Left Cards + Right Sticky Map on Desktop -->
+      <div id="results-layout" class="hidden grid gap-5 lg:grid-cols-[1.35fr_0.95fr] items-start">
+        <!-- Left: Split Routes -->
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-extrabold text-slate-900" id="splits-heading">Recommended 2-Leg Splits</h2>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-sm">
+                <button type="button" data-sort="score" onclick="setSort('score')" class="sort-btn rounded-md bg-indigo-600 px-2.5 py-1 font-semibold text-white">Best</button>
+                <button type="button" data-sort="fastest" onclick="setSort('fastest')" class="sort-btn rounded-md px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900">Fastest</button>
+                <button type="button" data-sort="safest" onclick="setSort('safest')" class="sort-btn rounded-md px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900">Safest Wait</button>
+              </div>
+              <label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-600 shadow-sm cursor-pointer">
+                <input id="hide-night-toggle" type="checkbox" onchange="renderSplits()" class="rounded text-indigo-600" />
+                Hide late-night
+              </label>
+              <label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-600 shadow-sm cursor-pointer">
+                <input id="skip-pass-toggle" type="checkbox" onchange="runRouteSearch()" class="rounded text-indigo-600" />
+                Skip Passenger
+              </label>
+              <button type="button" onclick="copyShareLink()" class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 font-semibold text-indigo-800 hover:bg-indigo-100 shadow-sm transition">
+                Share Link
+              </button>
+            </div>
+          </div>
+
+          <div id="splits-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Right: Sticky Interactive Map -->
+        <div class="lg:sticky lg:top-4 space-y-4">
+          <section id="map-panel" class="hidden rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+            <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-xs">
+              <span class="font-bold text-slate-900 truncate" id="map-title">Route Map Preview</span>
+              <span class="flex items-center gap-2.5 text-[11px] font-medium text-slate-500 shrink-0">
+                <span class="inline-flex items-center gap-1"><span class="h-1.5 w-3.5 rounded bg-teal-600 inline-block"></span>Leg 1</span>
+                <span class="inline-flex items-center gap-1"><span class="h-1.5 w-3.5 rounded bg-amber-500 inline-block"></span>Leg 2</span>
+              </span>
+            </div>
+            <div id="route-map"></div>
+            <div id="map-caption" class="border-t border-slate-100 bg-slate-50 px-4 py-2 text-[11px] text-slate-600">
+              Click any split card to highlight its transfer hub and path.
+            </div>
+          </section>
+
+          <!-- Direct Trains Compact Panel -->
+          <section id="direct-section" class="hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-900">Direct Trains (Compare)</h2>
+              <span id="direct-count" class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">0</span>
+            </div>
+            <div id="direct-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- IRCTC-Style Train Schedule Modal -->
+    <div id="train-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 sm:p-5 backdrop-blur-sm">
+      <div class="max-h-[90vh] w-full max-w-5xl flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden border border-slate-200">
+        <!-- Modal Header + Search -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 bg-slate-50">
+          <div class="flex items-center gap-3 flex-wrap">
+            <h3 id="modal-title" class="text-base font-extrabold text-slate-900">Train Schedule</h3>
+            <span id="modal-sub" class="text-xs text-slate-500"></span>
+          </div>
+          <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+            <div class="relative w-56 sm:w-64">
+              <input
+                id="train-lookup-input"
+                type="text"
+                autocomplete="off"
+                placeholder="Search train # or name (e.g., 12629)"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-indigo-600 focus:outline-none"
+              />
+              <ul id="train-lookup-dd" class="hidden absolute left-0 right-0 top-full z-50 mt-1 max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl divide-y divide-slate-100"></ul>
+            </div>
+            <button type="button" onclick="closeModal()" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200">✕</button>
+          </div>
+        </div>
+        <div id="modal-body" class="overflow-y-auto flex-1 bg-white text-xs"></div>
+      </div>
+    </div>
+
+    <!-- 10 AM Tatkal Prep Slide-Over Drawer -->
+    <div id="tatkal-backdrop" class="hidden fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-xs" onclick="toggleDrawer(false)"></div>
+    <aside id="tatkal-drawer" class="fixed right-0 top-0 bottom-0 z-50 w-full max-w-md translate-x-full bg-white shadow-2xl transition-transform duration-200 flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 bg-slate-50">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">10 AM Tatkal Prep (Manual)</h2>
+          <p class="text-xs text-slate-500">100% legal · Zero server storage</p>
+        </div>
+        <button type="button" onclick="toggleDrawer(false)" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-5 text-sm">
+        <div class="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-teal-50 p-4 space-y-3">
+          <div class="flex items-center justify-between text-xs font-bold text-indigo-900">
+            <span>LIVE IST CLOCK</span>
+            <span id="ist-now" class="font-mono">--:--:-- IST</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 text-center">
+            <div class="rounded-xl bg-white p-3 border border-indigo-100 shadow-sm">
+              <div class="text-[11px] font-medium text-slate-500">AC Tatkal (10:00)</div>
+              <div id="cd-ac" class="mt-0.5 text-lg font-extrabold font-mono text-indigo-800">--:--:--</div>
+            </div>
+            <div class="rounded-xl bg-white p-3 border border-teal-100 shadow-sm">
+              <div class="text-[11px] font-medium text-slate-500">Sleeper (11:00)</div>
+              <div id="cd-sl" class="mt-0.5 text-lg font-extrabold font-mono text-teal-800">--:--:--</div>
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-medium text-indigo-950 cursor-pointer">
+            <input id="chime-toggle" type="checkbox" class="rounded" />
+            Play alert chime at 09:50 AM &amp; 10:50 AM IST
+          </label>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Quick-Copy Passenger Card</h3>
+            <button type="button" onclick="clearTatkalCard()" class="text-xs font-semibold text-rose-600 hover:underline">Clear</button>
+          </div>
+          <p class="text-[11px] text-slate-500">Saved only in your browser <code>localStorage</code>.</p>
+          <div class="grid gap-2">
+            <div class="flex gap-1.5">
+              <input id="tk-name" oninput="saveTatkalCard()" placeholder="Passenger Full Name" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none" />
+              <button type="button" onclick="copyField('tk-name', this)" class="rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold hover:bg-slate-100">Copy</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="flex gap-1">
+                <input id="tk-age" oninput="saveTatkalCard()" placeholder="Age" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none" />
+                <button type="button" onclick="copyField('tk-age', this)" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold">Copy</button>
+              </div>
+              <select id="tk-berth" onchange="saveTatkalCard()" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs bg-white">
+                <option value="No Preference">No Preference</option>
+                <option value="Lower">Lower</option>
+                <option value="Middle">Middle</option>
+                <option value="Upper">Upper</option>
+                <option value="Side Lower">Side Lower</option>
+                <option value="Side Upper">Side Upper</option>
+              </select>
+            </div>
+            <div class="flex gap-1.5">
+              <input id="tk-train" oninput="saveTatkalCard()" placeholder="Train No (click 'Tatkal Prep' on a leg)" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none" />
+              <button type="button" onclick="copyField('tk-train', this)" class="rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold hover:bg-slate-100">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs text-slate-700">
+          <div class="font-bold text-slate-900">Manual Booking Checklist</div>
+          <label class="flex gap-2"><input type="checkbox" /> Save passengers in IRCTC's official <strong>Master List</strong></label>
+          <label class="flex gap-2"><input type="checkbox" /> Fund IRCTC eWallet or keep UPI app ready</label>
+          <label class="flex gap-2"><input type="checkbox" /> Log in manually at 09:56 AM (AC) / 10:56 AM (SL)</label>
+          <label class="flex gap-2"><input type="checkbox" /> Carry matching original Govt ID proof</label>
+          <div class="pt-2 border-t border-slate-200 text-[11px] text-slate-500">
+            Compliant with Section 143, Railways Act 1989 — no automation, bots, or CAPTCHA bypass.
+          </div>
+          <a
+            href="https://www.irctc.co.in/nget/train-search"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-700 to-teal-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:from-indigo-800 hover:to-teal-800 transition"
+          >
+            Open Official IRCTC Portal ↗
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-lg"></div>
+
+    <footer class="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
+      <div class="mx-auto max-w-6xl px-4 flex flex-wrap items-center justify-between gap-2">
+        <span><strong>RailYatra Split</strong> · Open-Source Break-Journey Router</span>
+        <span>Always verify live availability on official IRCTC / NTES.</span>
+      </div>
+    </footer>
+
+    <script>
+      let selectedFrom = "";
+      let selectedTo = "";
+      let minBuffer = 45;
+      let map = null;
+      let routeLayer = null;
+      let suggestTimers = { from: null, to: null };
+      let suggestSeq = { from: 0, to: 0 };
+      let suggestActive = { from: -1, to: -1 };
+      let suggestItems = { from: [], to: [] };
+      let rawSplits = [];
+      let rawDirects = [];
+      let currentJourneyDate = "";
+      let currentSort = "score";
+      let activeHubCode = "";
+      let chimePlayedKey = "";
+
+      function getTodayIstIso() {
+        const now = new Date();
+        const ist = new Date(now.getTime() + (now.getTimezoneOffset() * 60000) + (5.5 * 3600000));
+        const p = (n) => String(n).padStart(2, "0");
+        return `${ist.getFullYear()}-${p(ist.getMonth() + 1)}-${p(ist.getDate())}`;
+      }
+
+      function fmtDateOffset(iso, addDays) {
+        if (!iso) return "";
+        const [y, m, d] = iso.split("-").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d + addDays));
+        return dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" });
+      }
+
+      function parseHm(str) {
+        if (!str || !str.includes(":")) return 0;
+        const [h, m] = str.split(":").map(Number);
+        return (h || 0) * 60 + (m || 0);
+      }
+
+      function escapeHtml(s) {
+        return String(s ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function fmtDur(min) {
+        const m = Math.max(0, Number(min) || 0);
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        return h > 0 ? `${h}h ${rem}m` : `${rem}m`;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        setTimeout(() => el.classList.add("hidden"), 1800);
+      }
+
+      async function loadStats() {
+        try {
+          const res = await fetch("/health");
+          if (!res.ok) return;
+          const d = await res.json();
+          if (d.stations) document.getElementById("stat-stations").textContent = `${d.stations.toLocaleString()} Stations`;
+          if (d.trains) document.getElementById("stat-trains").textContent = `${d.trains.toLocaleString()} Trains`;
+          if (d.stops) document.getElementById("stat-stops").textContent = `${d.stops.toLocaleString()} Stops`;
+        } catch {}
+      }
+
+      function setMinBuf(val) {
+        minBuffer = val;
+        document.querySelectorAll(".buf-btn").forEach((btn) => {
+          const active = Number(btn.dataset.buf) === val;
+          btn.className = active
+            ? "buf-btn rounded-full bg-white px-3 py-1 font-bold text-indigo-800 shadow-sm transition"
+            : "buf-btn rounded-full px-3 py-1 font-medium text-slate-600 transition";
+        });
+      }
+
+      function setSort(mode) {
+        currentSort = mode;
+        document.querySelectorAll(".sort-btn").forEach((btn) => {
+          const active = btn.dataset.sort === mode;
+          btn.className = active
+            ? "sort-btn rounded-md bg-indigo-600 px-2.5 py-1 font-semibold text-white"
+            : "sort-btn rounded-md px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900";
+        });
+        renderSplits();
+      }
+
+      function swapStations() {
+        const fi = document.getElementById("from-input");
+        const ti = document.getElementById("to-input");
+        [fi.value, ti.value] = [ti.value, fi.value];
+        [selectedFrom, selectedTo] = [selectedTo, selectedFrom];
+      }
+
+      function quickRoute(f, t) {
+        selectedFrom = f;
+        selectedTo = t;
+        document.getElementById("from-input").value = f;
+        document.getElementById("to-input").value = t;
+        runRouteSearch();
+      }
+
+      function hideSuggest(which) {
+        clearTimeout(suggestTimers[which]);
+        suggestSeq[which]++;
+        document.getElementById(`${which}-dropdown`).classList.add("hidden");
+        suggestItems[which] = [];
+        suggestActive[which] = -1;
+      }
+
+      function pickStation(which, code, label) {
+        document.getElementById(`${which}-input`).value = label;
+        hideSuggest(which);
+        if (which === "from") selectedFrom = code;
+        else selectedTo = code;
+      }
+
+      function attachSuggest(which) {
+        const input = document.getElementById(`${which}-input`);
+        const ul = document.getElementById(`${which}-dropdown`);
+
+        input.addEventListener("input", () => {
+          if (which === "from") selectedFrom = "";
+          else selectedTo = "";
+          clearTimeout(suggestTimers[which]);
+          const q = input.value.trim();
+          if (q.length < 2) { hideSuggest(which); return; }
+          const seq = ++suggestSeq[which];
+          suggestTimers[which] = setTimeout(async () => {
+            try {
+              const res = await fetch(`/stations/suggest?q=${encodeURIComponent(q)}`);
+              if (!res.ok || seq !== suggestSeq[which]) return;
+              const data = await res.json();
+              if (seq !== suggestSeq[which]) return;
+              const items = data.suggestions || [];
+              suggestItems[which] = items;
+              suggestActive[which] = -1;
+              if (!items.length) { ul.classList.add("hidden"); return; }
+              ul.innerHTML = items
+                .map(
+                  (st, i) => `
+                  <li data-i="${i}" onmousedown="pickStation('${which}','${escapeHtml(st.code)}','${escapeHtml(st.code + " — " + st.name)}')" class="st-opt flex items-center justify-between px-4 py-2.5 text-xs cursor-pointer hover:bg-indigo-50">
+                    <span><strong class="text-indigo-800">${escapeHtml(st.code)}</strong> — ${escapeHtml(st.name)}</span>
+                    <span class="text-slate-400 ml-2 truncate">${escapeHtml(st.state)}</span>
+                  </li>`
+                )
+                .join("");
+              ul.classList.remove("hidden");
+            } catch {}
+          }, 140);
+        });
+
+        input.addEventListener("keydown", (e) => {
+          if (ul.classList.contains("hidden") || !suggestItems[which].length) return;
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            suggestActive[which] = (suggestActive[which] + 1) % suggestItems[which].length;
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            suggestActive[which] = (suggestActive[which] - 1 + suggestItems[which].length) % suggestItems[which].length;
+          } else if (e.key === "Enter" && suggestActive[which] >= 0) {
+            e.preventDefault();
+            const st = suggestItems[which][suggestActive[which]];
+            pickStation(which, st.code, `${st.code} — ${st.name}`);
+            return;
+          } else if (e.key === "Escape") {
+            hideSuggest(which);
+            return;
+          } else {
+            return;
+          }
+          ul.querySelectorAll(".st-opt").forEach((el, idx) => {
+            el.classList.toggle("bg-indigo-50", idx === suggestActive[which]);
+          });
+        });
+
+        input.addEventListener("blur", () => setTimeout(() => hideSuggest(which), 150));
+      }
+
+      function resolveCode(which) {
+        if (which === "from" && selectedFrom) return selectedFrom;
+        if (which === "to" && selectedTo) return selectedTo;
+        const val = document.getElementById(`${which}-input`).value.trim();
+        return val.split("—")[0].split(" ")[0].trim().toUpperCase();
+      }
+
+      function initMap() {
+        if (!map) {
+          map = L.map("route-map").setView([22.5, 79.0], 5);
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap",
+          }).addTo(map);
+          routeLayer = L.layerGroup().addTo(map);
+        }
+      }
+
+      function trainTypeBadge(leg) {
+        const t = (leg.train_type || "").toUpperCase();
+        const n = (leg.train_name || "").toLowerCase();
+        if (n.includes("rajdhani")) return `<span class="rounded bg-purple-100 px-1.5 py-0.5 text-[9px] font-bold text-purple-800 uppercase">Rajdhani</span>`;
+        if (n.includes("shatabdi")) return `<span class="rounded bg-sky-100 px-1.5 py-0.5 text-[9px] font-bold text-sky-800 uppercase">Shatabdi</span>`;
+        if (n.includes("duronto")) return `<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-800 uppercase">Duronto</span>`;
+        if (leg.is_passenger) return `<span class="rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-bold text-slate-700 uppercase">Passenger</span>`;
+        if (t === "SF" || n.includes("sf ") || n.includes("superfast")) return `<span class="rounded bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold text-indigo-800 uppercase">SF</span>`;
+        if (t) return `<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 uppercase">${escapeHtml(t)}</span>`;
+        return "";
+      }
+
+      function copyShareLink() {
+        navigator.clipboard.writeText(window.location.href).catch(() => {});
+        showToast("Shareable route link copied!");
+      }
+
+      function plotSplit(split) {
+        activeHubCode = split.hub.code;
+        document.querySelectorAll(".split-card").forEach((c) => {
+          const isAct = c.dataset.hub === activeHubCode;
+          c.classList.toggle("ring-2", isAct);
+          c.classList.toggle("ring-indigo-500", isAct);
+          c.classList.toggle("border-indigo-300", isAct);
+        });
+
+        const panel = document.getElementById("map-panel");
+        const path1 = (split.leg1.path || []).map(p => [p.lat, p.lng]);
+        const path2 = (split.leg2.path || []).map(p => [p.lat, p.lng]);
+        const pts1 = path1.length >= 2
+          ? path1
+          : [[split.leg1.from_lat, split.leg1.from_lng], [split.leg1.to_lat, split.leg1.to_lng]].filter(p => p[0] != null && p[1] != null);
+        const pts2 = path2.length >= 2
+          ? path2
+          : [[split.leg2.from_lat, split.leg2.from_lng], [split.leg2.to_lat, split.leg2.to_lng]].filter(p => p[0] != null && p[1] != null);
+        if (pts1.length < 2 && pts2.length < 2) return;
+        panel.classList.remove("hidden");
+        initMap();
+        routeLayer.clearLayers();
+        document.getElementById("map-title").textContent = `${split.leg1.from_code} → ${split.hub.code} → ${split.leg2.to_code}`;
+        document.getElementById("map-caption").innerHTML = `Transfer at <strong>${escapeHtml(split.hub.name)} (${escapeHtml(split.hub.code)})</strong> · Wait <strong>${fmtDur(split.wait_min)}</strong> · ${pts1.length + pts2.length - 1} real stops plotted`;
+
+        const all = [];
+        if (pts1.length >= 2) {
+          L.polyline(pts1, { color: "#0d9488", weight: 4.5, opacity: 0.9 }).addTo(routeLayer);
+          all.push(...pts1);
+        }
+        if (pts2.length >= 2) {
+          L.polyline(pts2, { color: "#d97706", weight: 4.5, dashArray: "7,6", opacity: 0.9 }).addTo(routeLayer);
+          all.push(...pts2);
+        }
+        // Subtle intermediate station dots along real track curve
+        (split.leg1.path || []).slice(1, -1).forEach(st => {
+          L.circleMarker([st.lat, st.lng], { radius: 3, color: "#0f766e", fillColor: "#ffffff", weight: 1.5, fillOpacity: 1 })
+            .bindPopup(`${escapeHtml(st.code)} — ${escapeHtml(st.name)} (Leg 1)`)
+            .addTo(routeLayer);
+        });
+        (split.leg2.path || []).slice(1, -1).forEach(st => {
+          L.circleMarker([st.lat, st.lng], { radius: 3, color: "#b45309", fillColor: "#ffffff", weight: 1.5, fillOpacity: 1 })
+            .bindPopup(`${escapeHtml(st.code)} — ${escapeHtml(st.name)} (Leg 2)`)
+            .addTo(routeLayer);
+        });
+        pts1.slice(0, 1).forEach(p => L.circleMarker(p, { radius: 6.5, color: "#0f766e", fillColor: "#14b8a6", fillOpacity: 1, weight: 2 }).bindPopup(`Origin: ${split.leg1.from_code}`).addTo(routeLayer));
+        if (split.hub.lat != null) {
+          L.circleMarker([split.hub.lat, split.hub.lng], { radius: 8, color: "#3730a3", fillColor: "#ffffff", weight: 3, fillOpacity: 1 }).bindPopup(`Hub: ${split.hub.code} (${fmtDur(split.wait_min)} wait)`).addTo(routeLayer);
+        }
+        pts2.slice(-1).forEach(p => L.circleMarker(p, { radius: 6.5, color: "#b45309", fillColor: "#f59e0b", fillOpacity: 1, weight: 2 }).bindPopup(`Destination: ${split.leg2.to_code}`).addTo(routeLayer));
+        setTimeout(() => {
+          map.invalidateSize();
+          if (all.length) map.fitBounds(all, { padding: [36, 36] });
+        }, 60);
+      }
+
+      function bookLegOnIrctc(trainNo, fromCode, toCode, depTime, legDayOff, legLabel) {
+        const jDate = currentJourneyDate ? fmtDateOffset(currentJourneyDate, legDayOff) : "";
+        const info = `${trainNo} | ${fromCode} -> ${toCode}${jDate ? " | " + jDate : ""} | Dep ${depTime}`;
+        navigator.clipboard.writeText(info).catch(() => {});
+        showToast(`Copied ${legLabel}: ${info} — opening IRCTC`);
+        window.open("https://www.irctc.co.in/nget/train-search", "_blank", "noopener,noreferrer");
+      }
+
+      function copyRouteSummary(hubCode) {
+        const sp = rawSplits.find(s => s.hub.code === hubCode);
+        if (!sp) return;
+        const txt = `Split via ${sp.hub.code} (${sp.hub.name}) | Wait ${fmtDur(sp.wait_min)} | Total ${fmtDur(sp.total_min)}\nLeg 1: ${sp.leg1.train_number} ${sp.leg1.train_name} (${sp.leg1.from_code} ${sp.leg1.dep_time} -> ${sp.leg1.to_code} ${sp.leg1.arr_time})\nLeg 2: ${sp.leg2.train_number} ${sp.leg2.train_name} (${sp.leg2.from_code} ${sp.leg2.dep_time} -> ${sp.leg2.to_code} ${sp.leg2.arr_time})`;
+        navigator.clipboard.writeText(txt).catch(() => {});
+        showToast(`Copied ${sp.hub.code} split route!`);
+      }
+
+      function renderSplits() {
+        const hideNight = document.getElementById("hide-night-toggle").checked;
+        let list = hideNight ? rawSplits.filter(s => !s.overnight_warning) : [...rawSplits];
+        if (currentSort === "fastest") list.sort((a, b) => a.total_min - b.total_min);
+        else if (currentSort === "safest") list.sort((a, b) => b.wait_min - a.wait_min);
+        else list.sort((a, b) => a.score - b.score);
+
+        document.getElementById("splits-heading").textContent = `${list.length} Recommended 2-Leg Split${list.length === 1 ? "" : "s"}`;
+
+        if (!list.length) {
+          document.getElementById("splits-list").innerHTML = `
+            <div class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600 shadow-sm">
+              No splits match the current filters. Try unchecking "Hide late-night" or increasing Max wait.
+            </div>`;
+          return;
+        }
+
+        document.getElementById("splits-list").innerHTML = list
+          .map((sp) => {
+            const isSafe = sp.buffer_label === "Safe Buffer";
+            const bufBadge = isSafe
+              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+              : "bg-amber-50 text-amber-800 border-amber-200";
+            const isActive = sp.hub.code === activeHubCode;
+            const dep1Min = parseHm(sp.leg1.dep_time);
+            const arr1DayOff = Math.floor((dep1Min + (sp.leg1.duration_min || 0)) / 1440);
+            const dep2DayOff = Math.floor((dep1Min + (sp.leg1.duration_min || 0) + (sp.wait_min || 0)) / 1440);
+            const arr2DayOff = Math.floor((dep1Min + (sp.total_min || 0)) / 1440);
+            const dOrig = currentJourneyDate ? fmtDateOffset(currentJourneyDate, 0) : "";
+            const dHub = currentJourneyDate ? fmtDateOffset(currentJourneyDate, arr1DayOff) : "";
+            const dDst = currentJourneyDate ? fmtDateOffset(currentJourneyDate, arr2DayOff) : "";
+            const dayDiff1 = arr1DayOff > 0 ? `<sup class="text-[10px] text-indigo-600 font-bold">+${arr1DayOff}d</sup>` : "";
+            const dayDiff2 = arr2DayOff > 0 ? `<sup class="text-[10px] text-amber-600 font-bold">+${arr2DayOff}d</sup>` : "";
+
+            return `
+              <article
+                data-hub="${escapeHtml(sp.hub.code)}"
+                onclick="plotSplit(rawSplits.find(x => x.hub.code === '${escapeHtml(sp.hub.code)}'))"
+                class="split-card cursor-pointer rounded-2xl border ${isActive ? "border-indigo-300 ring-2 ring-indigo-500" : "border-slate-200"} bg-white p-4 sm:p-5 shadow-sm hover:border-indigo-300 transition space-y-4"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded-lg bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-xs font-bold text-indigo-800">
+                      via ${escapeHtml(sp.hub.code)} · ${escapeHtml(sp.hub.name)}
+                    </span>
+                    <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${bufBadge}">
+                      Wait ${fmtDur(sp.wait_min)} · ${sp.buffer_label}
+                    </span>
+                    ${sp.overnight_warning ? `<span class="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-800">Late-night</span>` : ""}
+                  </div>
+                  <div class="text-right">
+                    <span class="text-sm font-extrabold text-slate-900">${fmtDur(sp.total_min)}</span>
+                    <span class="block text-[10px] uppercase tracking-wide text-slate-400">Total trip</span>
+                  </div>
+                </div>
+
+                <!-- Visual Journey Timeline -->
+                <div class="rounded-xl bg-slate-50/90 border border-slate-100 p-3.5">
+                  <div class="grid grid-cols-[auto_1fr_auto_1fr_auto] items-center gap-2 sm:gap-3 text-xs">
+                    <div class="text-left">
+                      <div class="text-sm sm:text-base font-extrabold text-slate-900">${sp.leg1.dep_time}</div>
+                      <div class="text-[11px] font-semibold text-slate-500">${escapeHtml(sp.leg1.from_code)}${dOrig ? ` · ${dOrig}` : ""}</div>
+                    </div>
+
+                    <div class="text-center min-w-[60px]">
+                      <div class="flex items-center justify-center gap-1 flex-wrap">
+                        <button type="button" onclick="event.stopPropagation(); openTrainModal('${escapeHtml(sp.leg1.train_number)}')" title="Open IRCTC-style schedule" class="text-[10px] font-bold text-teal-700 underline decoration-teal-300 hover:text-teal-900">${escapeHtml(sp.leg1.train_number)}</button>
+                        <span class="text-[10px] text-slate-500">· ${fmtDur(sp.leg1.duration_min)}</span>
+                        ${trainTypeBadge(sp.leg1)}
+                      </div>
+                      <div class="my-1 h-0.5 track-line-1 w-full"></div>
+                      <div class="text-[10px] text-slate-400 truncate">${escapeHtml(sp.leg1.classes || "—")}</div>
+                    </div>
+
+                    <div class="text-center px-2 py-1 rounded-lg bg-white border border-indigo-200 shadow-xs">
+                      <div class="text-[11px] font-extrabold text-indigo-800">${escapeHtml(sp.hub.code)}</div>
+                      <div class="text-[10px] text-slate-500">${sp.leg1.arr_time}${dayDiff1}${dHub ? ` · ${dHub}` : ""}</div>
+                    </div>
+
+                    <div class="text-center min-w-[60px]">
+                      <div class="flex items-center justify-center gap-1 flex-wrap">
+                        <button type="button" onclick="event.stopPropagation(); openTrainModal('${escapeHtml(sp.leg2.train_number)}')" title="Open IRCTC-style schedule" class="text-[10px] font-bold text-amber-700 underline decoration-amber-300 hover:text-amber-900">${escapeHtml(sp.leg2.train_number)}</button>
+                        <span class="text-[10px] text-slate-500">· ${fmtDur(sp.leg2.duration_min)}</span>
+                        ${trainTypeBadge(sp.leg2)}
+                      </div>
+                      <div class="my-1 h-0.5 track-line-2 w-full"></div>
+                      <div class="text-[10px] text-slate-400 truncate">${escapeHtml(sp.leg2.classes || "—")}</div>
+                    </div>
+
+                    <div class="text-right">
+                      <div class="text-sm sm:text-base font-extrabold text-slate-900">${sp.leg2.arr_time}${dayDiff2}</div>
+                      <div class="text-[11px] font-semibold text-slate-500">${escapeHtml(sp.leg2.to_code)}${dDst ? ` · ${dDst}` : ""}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Simplified Card Footer (Approx Fare + Legal IRCTC Handoff) -->
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5" onclick="event.stopPropagation()">
+                  <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                    ${renderFareBadge(sp.approx_fares)}
+                    ${sp.total_distance_km ? `<span class="text-slate-400">~${sp.total_distance_km} km</span>` : ""}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="copyRouteSummary('${escapeHtml(sp.hub.code)}')" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">Copy Plan</button>
+                    <button type="button" onclick="useInTatkal('${escapeHtml(sp.leg1.train_number)}')" class="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-800 hover:bg-indigo-100">Tatkal Prep</button>
+                    <button type="button" onclick="bookLegOnIrctc('${escapeHtml(sp.leg1.train_number)}','${escapeHtml(sp.leg1.from_code)}','${escapeHtml(sp.leg1.to_code)}','${sp.leg1.dep_time}',0,'Leg 1')" class="rounded-lg bg-teal-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-800 transition" title="Copy Leg 1 details &amp; open official IRCTC">Book L1 ↗</button>
+                    <button type="button" onclick="bookLegOnIrctc('${escapeHtml(sp.leg2.train_number)}','${escapeHtml(sp.leg2.from_code)}','${escapeHtml(sp.leg2.to_code)}','${sp.leg2.dep_time}',${dep2DayOff},'Leg 2')" class="rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700 transition" title="Copy Leg 2 details &amp; open official IRCTC">Book L2 ↗</button>
+                  </div>
+                </div>
+              </article>`;
+          })
+          .join("");
+      }
+
+      let currentTrainData = null;
+      let trainLookupTimer = null;
+
+      function fmtHalt(min) {
+        if (min == null || min <= 0) return "--";
+        return `${String(min).padStart(2, "0")}:00`;
+      }
+
+      function renderTrainTable() {
+        const body = document.getElementById("modal-body");
+        if (!currentTrainData) return;
+        const t = currentTrainData;
+        const showPassing = document.getElementById("show-passing-chk")?.checked || false;
+        const visibleStops = showPassing ? t.stops : t.stops.filter(s => s.is_halt);
+        const haltCount = t.stops.filter(s => s.is_halt).length;
+
+        body.innerHTML = `
+          <!-- IRCTC-Style Train Info Summary Row -->
+          <div class="grid grid-cols-2 sm:grid-cols-[auto_1.5fr_1fr_1fr_auto] gap-3 items-center border-b border-slate-200 bg-white px-5 py-3.5 text-xs">
+            <div>
+              <div class="text-[10px] font-semibold uppercase text-slate-400">Train No</div>
+              <div class="font-extrabold text-slate-900 text-sm">${escapeHtml(t.number)}</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-semibold uppercase text-slate-400">Train Name</div>
+              <div class="font-bold text-slate-900">${escapeHtml(t.name)}</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-semibold uppercase text-slate-400">From</div>
+              <div class="font-semibold text-slate-800">${escapeHtml(t.from_name || t.from_code)} (${escapeHtml(t.from_code)})</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-semibold uppercase text-slate-400">To</div>
+              <div class="font-semibold text-slate-800">${escapeHtml(t.to_name || t.to_code)} (${escapeHtml(t.to_code)})</div>
+            </div>
+            <div class="col-span-2 sm:col-span-1 flex sm:flex-col items-center sm:items-end gap-1">
+              <span class="rounded bg-amber-100 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-900 uppercase">Running Days: Verify on NTES</span>
+              <span class="text-[10px] text-slate-500">${escapeHtml(t.classes || "Classes N/A")}</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-5 py-2 border-b border-slate-200 text-[11px] text-slate-600">
+            <span>Showing <strong>${visibleStops.length}</strong> ${showPassing ? "total stops (including passing)" : `scheduled halts (out of ${t.stops.length} track stations)`}</span>
+            <label class="inline-flex items-center gap-1.5 font-medium cursor-pointer">
+              <input id="show-passing-chk" type="checkbox" ${showPassing ? "checked" : ""} onchange="renderTrainTable()" class="rounded text-indigo-600" />
+              Show passing stations (${t.stops.length - haltCount})
+            </label>
+          </div>
+
+          <!-- Deep Navy IRCTC-Style Schedule Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[680px]">
+              <thead class="bg-[#0d2d6c] text-white text-[11px] font-bold">
+                <tr>
+                  <th class="px-4 py-2.5">S.N.</th>
+                  <th class="px-3 py-2.5">Station Code</th>
+                  <th class="px-3 py-2.5">Station Name</th>
+                  <th class="px-3 py-2.5">Arrival Time</th>
+                  <th class="px-3 py-2.5">Departure Time</th>
+                  <th class="px-3 py-2.5">Halt Time (mm:ss)</th>
+                  <th class="px-3 py-2.5">Est. Distance (km)</th>
+                  <th class="px-4 py-2.5">Day</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${visibleStops
+                  .map(
+                    (s, idx) => `
+                    <tr class="${s.is_halt ? "bg-white hover:bg-indigo-50/50" : "bg-slate-50/70 text-slate-400"}">
+                      <td class="px-4 py-2.5 font-medium">${idx + 1}</td>
+                      <td class="px-3 py-2.5 font-bold ${s.is_halt ? "text-[#0d2d6c]" : ""}">${escapeHtml(s.station_code)}</td>
+                      <td class="px-3 py-2.5 font-medium ${s.is_halt ? "text-slate-900" : ""}">${escapeHtml(s.station_name)}</td>
+                      <td class="px-3 py-2.5 font-mono">${idx === 0 ? "--" : s.arr_time}</td>
+                      <td class="px-3 py-2.5 font-mono">${idx === visibleStops.length - 1 ? "--" : s.dep_time}</td>
+                      <td class="px-3 py-2.5 font-mono">${fmtHalt(s.halt_min)}</td>
+                      <td class="px-3 py-2.5 font-mono">${s.distance_km != null ? s.distance_km : "--"}</td>
+                      <td class="px-4 py-2.5 font-semibold">${s.day}</td>
+                    </tr>`
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+          <div class="px-5 py-2.5 bg-slate-50 border-t border-slate-200 text-[10px] text-slate-500">
+            Note: Intermediate distances are Haversine-scaled to the train's official total distance (${t.distance_km ? Math.round(t.distance_km) + " km" : "N/A"}). Verify running days &amp; live timings on IRCTC / NTES.
+          </div>`;
+      }
+
+      function openScheduleLookup() {
+        const modal = document.getElementById("train-modal");
+        modal.classList.remove("hidden");
+        document.getElementById("train-lookup-input").focus();
+        if (!currentTrainData) {
+          openTrainModal("12629");
+        }
+      }
+
+      async function openTrainModal(number) {
+        const modal = document.getElementById("train-modal");
+        const body = document.getElementById("modal-body");
+        document.getElementById("modal-title").textContent = `Train ${number}`;
+        document.getElementById("modal-sub").textContent = "Loading schedule...";
+        document.getElementById("train-lookup-dd").classList.add("hidden");
+        body.innerHTML = `<div class="py-10 text-center text-slate-500">Fetching train schedule...</div>`;
+        modal.classList.remove("hidden");
+
+        const res = await fetch(`/trains/${encodeURIComponent(number)}`);
+        if (!res.ok) {
+          body.innerHTML = "<p class='p-6 text-red-600'>Train timetable not found.</p>";
+          return;
+        }
+        currentTrainData = await res.json();
+        document.getElementById("modal-title").textContent = `${currentTrainData.number} — Schedule`;
+        document.getElementById("modal-sub").textContent = currentTrainData.distance_km ? `${Math.round(currentTrainData.distance_km)} km` : "";
+        renderTrainTable();
+      }
+
+      (function attachTrainLookup() {
+        const inp = document.getElementById("train-lookup-input");
+        const dd = document.getElementById("train-lookup-dd");
+        inp.addEventListener("input", () => {
+          clearTimeout(trainLookupTimer);
+          const q = inp.value.trim();
+          if (q.length < 2) { dd.classList.add("hidden"); return; }
+          trainLookupTimer = setTimeout(async () => {
+            const res = await fetch(`/trains/suggest?q=${encodeURIComponent(q)}`);
+            const data = await res.json();
+            const items = data.suggestions || [];
+            if (!items.length) { dd.classList.add("hidden"); return; }
+            dd.innerHTML = items
+              .map(tr => `<li onmousedown="openTrainModal('${escapeHtml(tr.number)}')" class="px-3 py-2 text-xs cursor-pointer hover:bg-indigo-50 flex justify-between gap-2"><span><strong class="text-indigo-800">${escapeHtml(tr.number)}</strong> — ${escapeHtml(tr.name)}</span><span class="text-slate-400 shrink-0">${escapeHtml(tr.from_code)}→${escapeHtml(tr.to_code)}</span></li>`)
+              .join("");
+            dd.classList.remove("hidden");
+          }, 150);
+        });
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && inp.value.trim()) {
+            e.preventDefault();
+            openTrainModal(inp.value.trim().split(" ")[0]);
+          }
+        });
+        inp.addEventListener("blur", () => setTimeout(() => dd.classList.add("hidden"), 150));
+      })();
+
+      function closeModal() {
+        document.getElementById("train-modal").classList.add("hidden");
+      }
+
+      function useInTatkal(trainNo) {
+        document.getElementById("tk-train").value = trainNo;
+        saveTatkalCard();
+        toggleDrawer(true);
+      }
+
+      async function runRouteSearch() {
+        hideSuggest("from");
+        hideSuggest("to");
+        const f = resolveCode("from");
+        const t = resolveCode("to");
+        const maxBuf = document.getElementById("max-buf-select").value;
+        const status = document.getElementById("status-msg");
+        if (!f || !t) {
+          status.textContent = "Please enter both origin and destination stations.";
+          status.classList.remove("hidden");
+          return;
+        }
+
+        document.getElementById("welcome-grid").classList.add("hidden");
+        document.getElementById("summary-strip").classList.add("hidden");
+        document.getElementById("results-layout").classList.add("hidden");
+        status.innerHTML = `<div class="flex items-center gap-3"><span class="h-4 w-4 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin inline-block"></span>Searching 5,208 trains for <strong>${escapeHtml(f)} → ${escapeHtml(t)}</strong>...</div>`;
+        status.classList.remove("hidden");
+
+        try {
+          const skipPass = document.getElementById("skip-pass-toggle").checked;
+          const travelClass = document.getElementById("class-select").value;
+          const jDate = document.getElementById("date-input").value || getTodayIstIso();
+          currentJourneyDate = jDate;
+          saveRecentSearch(f, t);
+          const qs = new URLSearchParams({
+            from: f,
+            to: t,
+            date: jDate,
+            min_buffer: String(minBuffer),
+            max_buffer: String(maxBuf),
+            exclude_passenger: String(skipPass),
+          });
+          if (travelClass) qs.set("class", travelClass);
+          window.history.replaceState(null, "", `?${qs.toString()}`);
+          const res = await fetch(`/routes/search?${qs.toString()}`);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || "Search failed");
+          status.classList.add("hidden");
+
+          rawSplits = data.splits || [];
+          rawDirects = data.direct || [];
+          activeHubCode = rawSplits[0]?.hub?.code || "";
+
+          // Summary Strip
+          const fastestSplit = rawSplits.length ? Math.min(...rawSplits.map(s => s.total_min)) : null;
+          const fastestDirect = rawDirects.length ? Math.min(...rawDirects.map(d => d.duration_min).filter(Boolean)) : null;
+          const safeCount = rawSplits.filter(s => s.buffer_label === "Safe Buffer").length;
+
+          const tatkalLabel = data.tatkal_open_date ? fmtDateOffset(data.tatkal_open_date, 0) : "—";
+          const strip = document.getElementById("summary-strip");
+          strip.innerHTML = `
+            <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+              <div class="text-[11px] font-semibold uppercase text-slate-400">Break Journeys Found</div>
+              <div class="mt-0.5 text-lg font-extrabold text-indigo-800">${rawSplits.length} hubs <span class="text-xs font-medium text-emerald-700">(${safeCount} safe buffer)</span></div>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+              <div class="text-[11px] font-semibold uppercase text-slate-400">Fastest Split Trip</div>
+              <div class="mt-0.5 text-lg font-extrabold text-slate-900">${fastestSplit ? fmtDur(fastestSplit) : "None"}</div>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+              <div class="text-[11px] font-semibold uppercase text-slate-400">Fastest Direct Train</div>
+              <div class="mt-0.5 text-lg font-extrabold text-slate-900">${fastestDirect ? fmtDur(fastestDirect) : "None"} <span class="text-xs font-medium text-slate-500">(${rawDirects.length} direct)</span></div>
+            </div>
+            <div class="rounded-2xl border border-indigo-200 bg-indigo-50/60 px-4 py-3 shadow-sm">
+              <div class="text-[11px] font-semibold uppercase text-indigo-700">Booking Window (${escapeHtml(data.journey_date ? fmtDateOffset(data.journey_date, 0) : "—")})</div>
+              <div class="mt-0.5 text-xs font-bold text-slate-900">${escapeHtml(data.booking_status || "Check IRCTC")}</div>
+              <div class="text-[10px] text-slate-500">Tatkal: ${tatkalLabel} (10 AM AC / 11 AM SL) · Verify run-day on NTES</div>
+            </div>`;
+          strip.classList.remove("hidden");
+
+          document.getElementById("results-layout").classList.remove("hidden");
+          renderSplits();
+          if (rawSplits.length) plotSplit(rawSplits[0]);
+          else document.getElementById("map-panel").classList.add("hidden");
+
+          document.getElementById("direct-count").textContent = rawDirects.length;
+          if (rawDirects.length) {
+            document.getElementById("direct-section").classList.remove("hidden");
+            document.getElementById("direct-list").innerHTML = rawDirects
+              .map(
+                (d) => `
+                <div class="py-2.5 text-xs space-y-0.5">
+                  <div class="flex justify-between gap-2 font-bold text-slate-900">
+                    <span class="truncate">${escapeHtml(d.train_number)} · ${escapeHtml(d.train_name)}</span>
+                    <button type="button" onclick="openTrainModal('${escapeHtml(d.train_number)}')" class="text-indigo-700 font-medium hover:underline shrink-0">Stops</button>
+                  </div>
+                  <div class="flex justify-between text-slate-600">
+                    <span>${d.dep_time} → ${d.arr_time}</span>
+                    <span class="font-semibold">${fmtDur(d.duration_min)}</span>
+                  </div>
+                </div>`
+              )
+              .join("");
+          } else {
+            document.getElementById("direct-section").classList.add("hidden");
+          }
+        } catch (err) {
+          status.innerHTML = `<span class="text-rose-700 font-medium">Error: ${escapeHtml(err.message)}</span>`;
+          status.classList.remove("hidden");
+        }
+      }
+
+      // Tatkal Drawer & localStorage helpers
+      function toggleDrawer(open) {
+        document.getElementById("tatkal-backdrop").classList.toggle("hidden", !open);
+        document.getElementById("tatkal-drawer").classList.toggle("translate-x-full", !open);
+      }
+
+      function saveTatkalCard() {
+        localStorage.setItem("ry_tatkal", JSON.stringify({
+          name: document.getElementById("tk-name").value,
+          age: document.getElementById("tk-age").value,
+          berth: document.getElementById("tk-berth").value,
+          train: document.getElementById("tk-train").value,
+        }));
+      }
+
+      function loadTatkalCard() {
+        try {
+          const d = JSON.parse(localStorage.getItem("ry_tatkal") || "{}");
+          if (d.name) document.getElementById("tk-name").value = d.name;
+          if (d.age) document.getElementById("tk-age").value = d.age;
+          if (d.berth) document.getElementById("tk-berth").value = d.berth;
+          if (d.train) document.getElementById("tk-train").value = d.train;
+        } catch {}
+      }
+
+      function clearTatkalCard() {
+        localStorage.removeItem("ry_tatkal");
+        ["tk-name", "tk-age", "tk-train"].forEach(id => document.getElementById(id).value = "");
+        showToast("Cleared local passenger card");
+      }
+
+      async function copyField(id, btn) {
+        const val = document.getElementById(id).value;
+        if (!val) return;
+        await navigator.clipboard.writeText(val).catch(() => {});
+        const orig = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => btn.textContent = orig, 900);
+      }
+
+      function playChime() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          osc.frequency.value = 880;
+          osc.connect(ctx.destination);
+          osc.start();
+          setTimeout(() => { osc.stop(); ctx.close(); }, 350);
+        } catch {}
+      }
+
+      function tickIst() {
+        const now = new Date();
+        const istMs = now.getTime() + (now.getTimezoneOffset() * 60000) + (5.5 * 3600000);
+        const ist = new Date(istMs);
+        const pad = (n) => String(n).padStart(2, "0");
+        document.getElementById("ist-now").textContent = `${pad(ist.getHours())}:${pad(ist.getMinutes())}:${pad(ist.getSeconds())} IST`;
+
+        const fmtDiff = (targetHour) => {
+          const t = new Date(ist);
+          t.setHours(targetHour, 0, 0, 0);
+          if (t <= ist) t.setDate(t.getDate() + 1);
+          const sec = Math.floor((t - ist) / 1000);
+          return `${pad(Math.floor(sec / 3600))}:${pad(Math.floor((sec % 3600) / 60))}:${pad(sec % 60)}`;
+        };
+        const acCd = fmtDiff(10);
+        document.getElementById("cd-ac").textContent = acCd;
+        document.getElementById("cd-sl").textContent = fmtDiff(11);
+        document.getElementById("nav-cd").textContent = `AC ${acCd}`;
+
+        if (document.getElementById("chime-toggle").checked) {
+          const key = `${ist.getDate()}-${ist.getHours()}:${ist.getMinutes()}`;
+          if (((ist.getHours() === 9 && ist.getMinutes() === 50) || (ist.getHours() === 10 && ist.getMinutes() === 50)) && key !== chimePlayedKey) {
+            chimePlayedKey = key;
+            playChime();
+          }
+        }
+      }
+
+      function renderFareBadge(fares) {
+        if (!fares || typeof fares !== "object") return "";
+        const sel = document.getElementById("class-select").value;
+        const order = ["SL", "CC", "3A", "2A", "1A"].filter(c => fares[c]);
+        if (!order.length) return "";
+        const pills = order
+          .map((cls) => {
+            const isSel = sel && cls === sel;
+            const style = isSel
+              ? "bg-emerald-100 border-emerald-300 text-emerald-900 font-bold"
+              : "bg-slate-100 border-slate-200 text-slate-700 font-medium";
+            return `<span class="rounded-md border px-1.5 py-0.5 text-[10px] ${style}" title="Illustrative estimate — verify exact fare on IRCTC">${cls} ≈ ₹${fares[cls]}</span>`;
+          })
+          .join("");
+        return `<div class="flex flex-wrap items-center gap-1">${pills}<span class="text-[10px] text-slate-400 italic">est.</span></div>`;
+      }
+
+      function saveRecentSearch(f, t) {
+        try {
+          const key = `${f}-${t}`;
+          let items = JSON.parse(localStorage.getItem("ry_recent") || "[]");
+          items = items.filter(x => `${x.f}-${x.t}` !== key);
+          items.unshift({ f, t });
+          localStorage.setItem("ry_recent", JSON.stringify(items.slice(0, 4)));
+          renderRecentSearches();
+        } catch {}
+      }
+
+      function renderRecentSearches() {
+        const row = document.getElementById("recent-row");
+        try {
+          const items = JSON.parse(localStorage.getItem("ry_recent") || "[]");
+          if (!items.length) { row.classList.add("hidden"); return; }
+          row.classList.remove("hidden");
+          row.innerHTML = `<span class="text-slate-400 font-medium mr-1">Recent:</span>` + items
+            .map(x => `<button type="button" onclick="quickRoute('${escapeHtml(x.f)}','${escapeHtml(x.t)}')" class="rounded-full border border-indigo-100 bg-indigo-50/70 px-2.5 py-0.5 font-semibold text-indigo-800 hover:bg-indigo-100 transition">${escapeHtml(x.f)} → ${escapeHtml(x.t)}</button>`)
+            .join("");
+        } catch { row.classList.add("hidden"); }
+      }
+
+      attachSuggest("from");
+      attachSuggest("to");
+      loadTatkalCard();
+      renderRecentSearches();
+      loadStats();
+      tickIst();
+      setInterval(tickIst, 1000);
+      document.getElementById("route-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        runRouteSearch();
+      });
+
+      // Restore search automatically from shareable URL query params
+      (function restoreFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const f = params.get("from");
+        const t = params.get("to");
+        document.getElementById("date-input").value = params.get("date") || getTodayIstIso();
+        if (params.get("min_buffer")) setMinBuf(Number(params.get("min_buffer")) || 45);
+        if (params.get("max_buffer")) document.getElementById("max-buf-select").value = params.get("max_buffer");
+        if (params.get("class")) document.getElementById("class-select").value = params.get("class").toUpperCase();
+        if (params.get("exclude_passenger") === "true") document.getElementById("skip-pass-toggle").checked = true;
+        if (f && t) quickRoute(f.toUpperCase(), t.toUpperCase());
+      })();
+    </script>
+  </body>
+</html>

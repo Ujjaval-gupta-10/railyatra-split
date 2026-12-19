@@ -1,0 +1,12 @@
+# Raw downloaded datasets & built SQLite DB (auto-built inside Dockerfile)
+data/
+*.db
+*.sqlite3
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.env
