@@ -40,6 +40,37 @@ def serve_home() -> FileResponse:
     )
 
 
+_ICON_ASSETS: dict[str, tuple[str, str]] = {
+    "/favicon.ico": ("favicon.ico", "image/x-icon"),
+    "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+    "/favicon-48x48.png": ("favicon-48x48.png", "image/png"),
+    "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png"),
+    "/icon-192.png": ("icon-192.png", "image/png"),
+    "/icon-512.png": ("icon-512.png", "image/png"),
+    "/site.webmanifest": ("site.webmanifest", "application/manifest+json"),
+}
+
+
+def _make_asset_route(filename: str, media_type: str):
+    def _serve() -> FileResponse:
+        return FileResponse(
+            STATIC_DIR / filename,
+            media_type=media_type,
+            headers={"Cache-Control": "public, max-age=604800"},
+        )
+
+    return _serve
+
+
+for _route_path, (_fname, _mtype) in _ICON_ASSETS.items():
+    app.add_api_route(
+        _route_path,
+        _make_asset_route(_fname, _mtype),
+        methods=["GET"],
+        include_in_schema=False,
+    )
+
+
 @app.get("/health")
 def health(db: Session = Depends(get_db)) -> dict[str, object]:
     """Health check with loaded dataset counts."""

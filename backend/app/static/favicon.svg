@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="badge">
+      <rect width="512" height="512" rx="104" ry="104" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#badge)">
+    <!-- Solid IR Coach Navy base -->
+    <rect width="512" height="512" fill="#0B2545" />
+    <!-- Signal Vermilion livery bar along bottom -->
+    <rect x="0" y="454" width="512" height="58" fill="#C2410C" />
+
+    <!-- Main stem into junction (Leg 1 teal) -->
+    <line x1="88" y1="236" x2="214" y2="236" stroke="#2DD4BF" stroke-width="46" stroke-linecap="round" />
+
+    <!-- Upper branch: Leg 1 solid teal -->
+    <path d="M 214 236 L 316 142 L 404 142" fill="none" stroke="#2DD4BF" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Lower branch: Leg 2 solid amber with crisp transfer break -->
+    <line x1="214" y1="236" x2="294" y2="310" stroke="#F59E0B" stroke-width="46" stroke-linecap="round" />
+    <line x1="348" y1="330" x2="404" y2="330" stroke="#F59E0B" stroke-width="46" stroke-linecap="round" />
+
+    <!-- Endpoint station dots (crisp concentric transit stops) -->
+    <circle cx="404" cy="142" r="30" fill="#FFFFFF" />
+    <circle cx="404" cy="142" r="15" fill="#0F766E" />
+    <circle cx="404" cy="330" r="30" fill="#FFFFFF" />
+    <circle cx="404" cy="330" r="15" fill="#B45309" />
+
+    <!-- Junction hub diamond (crisp white with navy core) -->
+    <rect x="168" y="190" width="92" height="92" rx="14" transform="rotate(45 214 236)" fill="#FFFFFF" />
+    <circle cx="214" cy="236" r="24" fill="#0B2545" />
+  </g>
+</svg>
