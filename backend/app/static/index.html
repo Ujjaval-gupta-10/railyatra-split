@@ -34,11 +34,11 @@
       }
     </style>
   </head>
-  <body class="min-h-screen bg-slate-50 text-slate-900 antialiased flex flex-col">
+  <body class="min-h-screen overflow-x-clip bg-slate-50 text-slate-900 antialiased flex flex-col">
     <!-- Top Hero + Header -->
     <div class="hero-bg text-white pb-16">
       <header class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-        <a href="/" class="flex items-center gap-2.5">
+        <a href="/" class="flex min-w-0 items-center gap-2.5">
           <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-400 to-indigo-500 text-sm font-extrabold text-white shadow-lg">
             RY
           </span>
@@ -48,7 +48,7 @@
           </div>
         </a>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex min-w-0 flex-wrap items-center gap-2">
           <button
             type="button"
             onclick="openScheduleLookup()"
@@ -93,9 +93,9 @@
       <!-- Floating Search Card -->
       <section class="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-7 shadow-xl shadow-slate-900/5">
         <form id="route-form" class="space-y-4" autocomplete="off">
-          <div class="grid gap-3 md:grid-cols-[1fr_auto_1fr_auto_auto] items-end">
+          <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_auto] items-end">
             <!-- FROM -->
-            <div class="relative">
+            <div class="relative min-w-0">
               <label for="from-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">From Station</label>
               <input
                 id="from-input"
@@ -118,7 +118,7 @@
             </button>
 
             <!-- TO -->
-            <div class="relative">
+            <div class="relative min-w-0">
               <label for="to-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">To Station</label>
               <input
                 id="to-input"
@@ -131,18 +131,18 @@
             </div>
 
             <!-- Journey Date -->
-            <div>
+            <div class="min-w-0 md:col-span-2 lg:col-span-1">
               <label for="date-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Journey Date</label>
               <input
                 id="date-input"
                 type="date"
-                class="w-full min-h-[52px] rounded-2xl border border-slate-300 bg-slate-50/70 px-3.5 py-3 text-sm font-semibold text-slate-900 focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-100 transition"
+                class="w-full min-w-0 max-w-full min-h-[52px] rounded-2xl border border-slate-300 bg-slate-50/70 px-3.5 py-3 text-sm font-semibold text-slate-900 focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-100 transition"
               />
             </div>
 
             <button
               type="submit"
-              class="min-h-[52px] rounded-2xl bg-gradient-to-r from-indigo-700 to-teal-700 px-7 py-3 text-sm font-bold text-white shadow-md hover:from-indigo-800 hover:to-teal-800 active:scale-[0.99] transition whitespace-nowrap"
+              class="min-h-[52px] w-full lg:w-auto rounded-2xl bg-gradient-to-r from-indigo-700 to-teal-700 px-6 py-3 text-sm font-bold text-white shadow-md hover:from-indigo-800 hover:to-teal-800 active:scale-[0.99] transition whitespace-nowrap"
             >
               Find Routes
             </button>
@@ -150,7 +150,7 @@
 
           <!-- Controls Row -->
           <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-            <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="flex min-w-0 flex-wrap items-center gap-2 text-xs">
               <span class="font-semibold text-slate-500">Min Buffer:</span>
               <div class="inline-flex rounded-full border border-slate-200 bg-slate-100 p-0.5">
                 <button type="button" data-buf="30" onclick="setMinBuf(30)" class="buf-btn rounded-full px-3 py-1 font-medium text-slate-600 transition">30m</button>
@@ -174,7 +174,7 @@
               </select>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <div class="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
               <span class="font-medium text-slate-400 mr-1">Popular:</span>
               <button type="button" onclick="quickRoute('NDLS','PNBE')" class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-800 transition">NDLS → PNBE</button>
               <button type="button" onclick="quickRoute('BCT','ADI')" class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-800 transition">BCT → ADI</button>
@@ -188,8 +188,8 @@
 
       <!-- Disclaimer Strip -->
       <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-2.5 text-xs text-amber-950">
-        <span><strong>Schedule Snapshot:</strong> Built on open-source DataMeet Indian Railways timetables. Verify live running status &amp; seat availability on official <strong>IRCTC / NTES</strong>.</span>
-        <span class="rounded-full bg-amber-200/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">No Bots · 100% Legal</span>
+        <span class="min-w-0"><strong>Schedule Snapshot:</strong> Built on open-source DataMeet Indian Railways timetables. Verify live running status &amp; seat availability on official <strong>IRCTC / NTES</strong>.</span>
+        <span class="shrink-0 rounded-full bg-amber-200/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">No Bots · 100% Legal</span>
       </div>
 
       <!-- Status / Loading Skeleton -->
@@ -208,9 +208,9 @@
       <section id="summary-strip" class="hidden grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></section>
 
       <!-- Results Layout: Left Cards + Right Sticky Map on Desktop -->
-      <div id="results-layout" class="hidden grid gap-5 lg:grid-cols-[1.35fr_0.95fr] items-start">
+      <div id="results-layout" class="hidden grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.95fr)] items-start">
         <!-- Left: Split Routes -->
-        <div class="space-y-4">
+        <div class="min-w-0 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-base font-extrabold text-slate-900" id="splits-heading">Recommended 2-Leg Splits</h2>
             <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -237,7 +237,7 @@
         </div>
 
         <!-- Right: Sticky Interactive Map -->
-        <div class="lg:sticky lg:top-4 space-y-4">
+        <div class="min-w-0 lg:sticky lg:top-4 space-y-4">
           <section id="map-panel" class="hidden rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
             <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-xs">
               <span class="font-bold text-slate-900 truncate" id="map-title">Route Map Preview</span>
@@ -717,7 +717,7 @@
                 class="split-card cursor-pointer rounded-2xl border ${isActive ? "border-indigo-300 ring-2 ring-indigo-500" : "border-slate-200"} bg-white p-4 sm:p-5 shadow-sm hover:border-indigo-300 transition space-y-4"
               >
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex flex-wrap items-center gap-2">
+                  <div class="flex min-w-0 flex-wrap items-center gap-2">
                     <span class="rounded-lg bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-xs font-bold text-indigo-800">
                       via ${escapeHtml(sp.hub.code)} · ${escapeHtml(sp.hub.name)}
                     </span>
@@ -733,14 +733,14 @@
                 </div>
 
                 <!-- Visual Journey Timeline -->
-                <div class="rounded-xl bg-slate-50/90 border border-slate-100 p-3.5">
-                  <div class="grid grid-cols-[auto_1fr_auto_1fr_auto] items-center gap-2 sm:gap-3 text-xs">
+                <div class="rounded-xl bg-slate-50/90 border border-slate-100 p-2.5 sm:p-3.5">
+                  <div class="grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 sm:gap-3 text-xs">
                     <div class="text-left">
                       <div class="text-sm sm:text-base font-extrabold text-slate-900">${sp.leg1.dep_time}</div>
                       <div class="text-[11px] font-semibold text-slate-500">${escapeHtml(sp.leg1.from_code)}${dOrig ? ` · ${dOrig}` : ""}</div>
                     </div>
 
-                    <div class="text-center min-w-[60px]">
+                    <div class="text-center min-w-0 sm:min-w-[60px]">
                       <div class="flex items-center justify-center gap-1 flex-wrap">
                         <button type="button" onclick="event.stopPropagation(); openTrainModal('${escapeHtml(sp.leg1.train_number)}')" title="Open IRCTC-style schedule" class="text-[10px] font-bold text-teal-700 underline decoration-teal-300 hover:text-teal-900">${escapeHtml(sp.leg1.train_number)}</button>
                         <span class="text-[10px] text-slate-500">· ${fmtDur(sp.leg1.duration_min)}</span>
@@ -755,7 +755,7 @@
                       <div class="text-[10px] text-slate-500">${sp.leg1.arr_time}${dayDiff1}${dHub ? ` · ${dHub}` : ""}</div>
                     </div>
 
-                    <div class="text-center min-w-[60px]">
+                    <div class="text-center min-w-0 sm:min-w-[60px]">
                       <div class="flex items-center justify-center gap-1 flex-wrap">
                         <button type="button" onclick="event.stopPropagation(); openTrainModal('${escapeHtml(sp.leg2.train_number)}')" title="Open IRCTC-style schedule" class="text-[10px] font-bold text-amber-700 underline decoration-amber-300 hover:text-amber-900">${escapeHtml(sp.leg2.train_number)}</button>
                         <span class="text-[10px] text-slate-500">· ${fmtDur(sp.leg2.duration_min)}</span>
