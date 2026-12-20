@@ -95,6 +95,8 @@ class TrainStopOut(BaseModel):
     is_halt: bool = True
     distance_km: int | None = None
     day: int
+    lat: float | None = None
+    lng: float | None = None
 
 
 class TrainSuggestOut(BaseModel):
@@ -123,3 +125,56 @@ class TrainDetailOut(BaseModel):
     classes: str
     stops: list[TrainStopOut]
     notice: str = DATASET_NOTICE
+
+
+class LiveStopStatusOut(BaseModel):
+    seq: int
+    station_code: str
+    station_name: str
+    arr_time: str
+    dep_time: str
+    halt_min: int | None = None
+    is_halt: bool = True
+    distance_km: int | None = None
+    day: int
+    lat: float | None = None
+    lng: float | None = None
+    status: str  # "passed" | "at_station" | "upcoming"
+    delay_min: int | None = None
+
+
+class LivePositionOut(BaseModel):
+    lat: float
+    lng: float
+    segment_progress: float = 0.0
+    prev_code: str
+    prev_name: str
+    next_code: str
+    next_name: str
+    distance_done_km: int | None = None
+    distance_left_km: int | None = None
+    at_station: bool = False
+
+
+class TrainStatusOut(BaseModel):
+    number: str
+    name: str
+    train_type: str = ""
+    from_code: str
+    from_name: str = ""
+    to_code: str
+    to_name: str = ""
+    distance_km: float | None = None
+    total_span_min: int = 0
+    elapsed_min: int = 0
+    classes: str = ""
+    source: str  # "scheduled_estimate" | "live_rapidapi"
+    source_label: str
+    is_live: bool = False
+    delay_min: int | None = None
+    checked_at_ist: str
+    status_summary: str
+    position: LivePositionOut | None = None
+    stops: list[LiveStopStatusOut]
+    provider_configured: bool = False
+    note: str = DATASET_NOTICE

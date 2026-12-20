@@ -16,10 +16,12 @@ from app.schemas import (
     RouteSearchResponse,
     StationSuggestResponse,
     TrainDetailOut,
+    TrainStatusOut,
     TrainStopOut,
     TrainSuggestOut,
     TrainSuggestResponse,
 )
+from app.services.live_status import build_train_status
 from app.services.router import find_routes, format_tod, haversine_km, suggest_stations
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -206,6 +208,8 @@ def train_detail(train_number: str, db: Session = Depends(get_db)) -> TrainDetai
                 is_halt=is_halt,
                 distance_km=dist_est,
                 day=st.day,
+                lat=station.lat,
+                lng=station.lng,
             )
         )
 
@@ -224,3 +228,16 @@ def train_detail(train_number: str, db: Session = Depends(get_db)) -> TrainDetai
         classes=train.classes,
         stops=stops_out,
     )
+
+
+@app.get("/trains/{train_number}/status", response_model=TrainStatusOut)
+def train_status(
+    train_number: str,
+    at_min: int | None = Query(default=None, ge=0, le=10080),
+    db: Session = Depends(get_db),
+) -> TrainStatusOut:
+    """Return live status (if RAPIDAPI_KEY is configured) or honest scheduled position."""
+    status = build_train_status(db, train_number=train_number, at_min=at_min)
+    if status is None:
+        raise HTTPException(status_code=404, detail="Train not found.")
+    return status

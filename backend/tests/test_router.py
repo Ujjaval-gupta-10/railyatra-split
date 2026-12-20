@@ -322,3 +322,52 @@ def test_booking_dates_and_date_query_param() -> None:
     assert body["journey_date"] == "2026-12-25"
     assert body["tatkal_open_date"] == "2026-12-24"
     assert client.get("/routes/search?from=NDLS&to=PNBE&date=bad").status_code == 400
+
+
+def test_train_status_endpoint_and_interpolation() -> None:
+    SessionLocal = _make_seeded_session()
+
+    def override_get_db():
+        db = SessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    client = TestClient(app)
+
+    # Origin (at_min=0) for seeded train 10001 (NDLS 18:00 -> PNBE 08:00+1, span 840m)
+    r0 = client.get("/trains/10001/status?at_min=0")
+    assert r0.status_code == 200
+    d0 = r0.json()
+    assert d0["is_live"] is False
+    assert d0["source"] == "scheduled_estimate"
+    assert d0["total_span_min"] == 840
+    assert d0["stops"][0]["status"] == "at_station"
+    assert d0["stops"][0]["lat"] == pytest.approx(28.64)
+    assert d0["position"]["at_station"] is True
+
+    # Exact midpoint interpolation (420m / 840m = 0.5)
+    rm = client.get("/trains/10001/status?at_min=420")
+    assert rm.status_code == 200
+    dm = rm.json()
+    assert dm["elapsed_min"] == 420
+    assert dm["position"]["at_station"] is False
+    assert dm["position"]["segment_progress"] == pytest.approx(0.5)
+    assert dm["position"]["lat"] == pytest.approx((28.64 + 25.60) / 2, abs=0.01)
+    assert dm["stops"][0]["status"] == "passed"
+    assert dm["stops"][1]["status"] == "upcoming"
+
+    # Destination (at_min=840)
+    rdst = client.get("/trains/10001/status?at_min=840")
+    assert rdst.status_code == 200
+    assert rdst.json()["stops"][-1]["status"] == "at_station"
+
+    # Unknown train returns 404
+    assert client.get("/trains/99999/status").status_code == 404
+
+    # Train detail also includes coordinates for GPS snapping
+    rd = client.get("/trains/10001")
+    assert rd.status_code == 200
+    assert rd.json()["stops"][0]["lat"] == pytest.approx(28.64)

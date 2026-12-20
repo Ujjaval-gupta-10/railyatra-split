@@ -72,6 +72,14 @@
         width: 100%;
         z-index: 1;
       }
+      #track-map {
+        height: 340px;
+        width: 100%;
+        z-index: 1;
+      }
+      @media (max-width: 639px) {
+        #track-map { height: 240px; }
+      }
       /* Subtle railway map styling */
       .leaflet-tile-pane {
         filter: saturate(0.82) contrast(1.02);
@@ -142,6 +150,14 @@
         </a>
 
         <div class="flex min-w-0 flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="openTrackLookup()"
+            class="inline-flex items-center gap-1.5 rounded-md border border-teal-300/45 bg-[#0F354D] px-3 py-1.5 text-xs font-semibold text-teal-100 hover:bg-[#134666] transition"
+          >
+            <span class="h-1.5 w-1.5 rounded-full bg-teal-300"></span>
+            Track Train
+          </button>
           <button
             type="button"
             onclick="openScheduleLookup()"
@@ -421,16 +437,20 @@
       </div>
     </main>
 
-    <!-- IRCTC-Style Train Schedule Modal -->
-    <div id="train-modal" onclick="if (event.target === this) closeModal()" class="hidden fixed inset-0 z-50 items-center justify-center bg-[#0B2545]/60 p-3 sm:p-5">
-      <div class="max-h-[90vh] w-full max-w-5xl flex flex-col rounded-lg bg-white shadow-2xl overflow-hidden border border-rule">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-4 py-3 bg-panel">
-          <div class="flex items-center gap-3 flex-wrap min-w-0">
+    <!-- Train Schedule & Live Track Modal -->
+    <div id="train-modal" onclick="if (event.target === this) closeModal()" class="hidden fixed inset-0 z-50 items-center justify-center bg-[#0B2545]/60 p-2 sm:p-5">
+      <div class="max-h-[92vh] w-full max-w-5xl flex flex-col rounded-lg bg-white shadow-2xl overflow-hidden border border-rule">
+        <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-rule px-4 py-2.5 bg-panel">
+          <div class="flex items-center gap-2.5 flex-wrap min-w-0">
             <h3 id="modal-title" class="text-sm font-mono font-bold text-navy">Train Schedule</h3>
             <span id="modal-sub" class="text-xs font-mono text-slate-500"></span>
+            <div class="inline-flex rounded-md border border-rule bg-paper p-0.5 text-[11px] font-medium">
+              <button id="tab-timetable" type="button" onclick="switchModalTab('timetable')" class="rounded-sm bg-navy px-2.5 py-1 text-white transition">Timetable</button>
+              <button id="tab-track" type="button" onclick="switchModalTab('track')" class="rounded-sm px-2.5 py-1 text-slate-600 hover:text-ink transition">Live Track</button>
+            </div>
           </div>
           <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
-            <div class="relative w-56 sm:w-64">
+            <div class="relative w-52 sm:w-64">
               <input
                 id="train-lookup-input"
                 type="text"
@@ -945,6 +965,15 @@
       }
 
       let currentTrainData = null;
+      let currentTrackData = null;
+      let activeModalTab = "timetable";
+      let activeTrainNumber = "12629";
+      let trackMap = null;
+      let trackLayer = null;
+      let userGpsCoords = null;
+      let trackShowPassing = false;
+      let trackPreviewMin = null;
+      let trackScrubTimer = null;
       let trainLookupTimer = null;
 
       function fmtHalt(min) {
@@ -1036,23 +1065,59 @@
         modal.classList.add("flex");
       }
 
-      function openScheduleLookup() {
-        showModal();
-        document.getElementById("train-lookup-input").focus();
-        if (!currentTrainData) {
-          openTrainModal("12629");
+      function setTabButtons(tab) {
+        activeModalTab = tab;
+        const tb = document.getElementById("tab-timetable");
+        const tr = document.getElementById("tab-track");
+        if (tab === "track") {
+          tr.className = "rounded-sm bg-navy px-2.5 py-1 text-white transition";
+          tb.className = "rounded-sm px-2.5 py-1 text-slate-600 hover:text-ink transition";
+        } else {
+          tb.className = "rounded-sm bg-navy px-2.5 py-1 text-white transition";
+          tr.className = "rounded-sm px-2.5 py-1 text-slate-600 hover:text-ink transition";
         }
       }
 
+      function switchModalTab(tab) {
+        if (tab === activeModalTab && ((tab === "timetable" && currentTrainData) || (tab === "track" && currentTrackData))) {
+          return;
+        }
+        setTabButtons(tab);
+        if (tab === "track") {
+          openTrainTrack(activeTrainNumber || "12629", { preserveTab: true });
+        } else {
+          openTrainModal(activeTrainNumber || "12629");
+        }
+      }
+
+      function openScheduleLookup() {
+        setTabButtons("timetable");
+        showModal();
+        document.getElementById("train-lookup-input").focus();
+        if (!currentTrainData) {
+          openTrainModal(activeTrainNumber || "12629");
+        } else {
+          document.getElementById("modal-title").textContent = `${currentTrainData.number} — Schedule`;
+          document.getElementById("modal-sub").textContent = currentTrainData.distance_km ? `${Math.round(currentTrainData.distance_km)} km` : "";
+          renderTrainTable();
+        }
+      }
+
+      function openTrackLookup() {
+        openTrainTrack(activeTrainNumber || "12629");
+      }
+
       async function openTrainModal(number) {
+        activeTrainNumber = String(number).trim();
+        setTabButtons("timetable");
         const body = document.getElementById("modal-body");
-        document.getElementById("modal-title").textContent = `Train ${number}`;
+        document.getElementById("modal-title").textContent = `Train ${activeTrainNumber}`;
         document.getElementById("modal-sub").textContent = "Loading schedule...";
         document.getElementById("train-lookup-dd").classList.add("hidden");
         body.innerHTML = `<div class="py-10 text-center text-slate-500 font-mono text-xs">Fetching timetable...</div>`;
         showModal();
 
-        const res = await fetch(`/trains/${encodeURIComponent(number)}`);
+        const res = await fetch(`/trains/${encodeURIComponent(activeTrainNumber)}`);
         if (!res.ok) {
           body.innerHTML = "<p class='p-6 text-[#991B1B] font-mono'>Train timetable not found.</p>";
           return;
@@ -1061,6 +1126,378 @@
         document.getElementById("modal-title").textContent = `${currentTrainData.number} — Schedule`;
         document.getElementById("modal-sub").textContent = currentTrainData.distance_km ? `${Math.round(currentTrainData.distance_km)} km` : "";
         renderTrainTable();
+      }
+
+      function haversineKmJs(lat1, lng1, lat2, lng2) {
+        const R = 6371;
+        const toRad = (d) => (d * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function findNearestStopIndex(stops, lat, lng) {
+        let bestIdx = -1;
+        let bestKm = Infinity;
+        stops.forEach((s, i) => {
+          if (s.lat == null || s.lng == null) return;
+          const d = haversineKmJs(lat, lng, s.lat, s.lng);
+          if (d < bestKm) {
+            bestKm = d;
+            bestIdx = i;
+          }
+        });
+        return { idx: bestIdx, km: bestKm };
+      }
+
+      function requestUserGps() {
+        if (!navigator.geolocation) {
+          showToast("GPS not supported in this browser");
+          return;
+        }
+        showToast("Reading your GPS location...");
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            userGpsCoords = {
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              acc: Math.round(pos.coords.accuracy || 0),
+            };
+            renderTrackView();
+          },
+          (err) => {
+            showToast(`GPS unavailable: ${err.message || "permission denied"}`);
+          },
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
+        );
+      }
+
+      function clearUserGps() {
+        userGpsCoords = null;
+        renderTrackView();
+      }
+
+      function onTrackScrub(val) {
+        userGpsCoords = null;
+        trackPreviewMin = Number(val);
+        const lbl = document.getElementById("scrub-time-lbl");
+        if (lbl) lbl.textContent = `+${fmtDur(trackPreviewMin)}`;
+        clearTimeout(trackScrubTimer);
+        trackScrubTimer = setTimeout(() => {
+          openTrainTrack(activeTrainNumber, { atMin: trackPreviewMin, silent: true });
+        }, 140);
+      }
+
+      function resetTrackToNow() {
+        userGpsCoords = null;
+        trackPreviewMin = null;
+        openTrainTrack(activeTrainNumber, { atMin: null });
+      }
+
+      function toggleTrackPassing(checked) {
+        trackShowPassing = checked;
+        renderTrackView();
+      }
+
+      async function openTrainTrack(number, opts = {}) {
+        const num = String(number).trim();
+        const isSameTrain = num === activeTrainNumber;
+        activeTrainNumber = num;
+        if (!isSameTrain || opts.atMin === undefined || opts.atMin === null) {
+          trackPreviewMin = null;
+        }
+        if (!isSameTrain) {
+          userGpsCoords = null;
+        }
+        setTabButtons("track");
+        document.getElementById("train-lookup-dd").classList.add("hidden");
+        const body = document.getElementById("modal-body");
+        if (!opts.silent) {
+          document.getElementById("modal-title").textContent = `Track ${num}`;
+          document.getElementById("modal-sub").textContent = "Loading status...";
+          body.innerHTML = `<div class="py-10 text-center text-slate-500 font-mono text-xs">Loading train position &amp; route...</div>`;
+          showModal();
+        }
+        const atParam = opts.atMin != null ? `?at_min=${encodeURIComponent(opts.atMin)}` : "";
+        const res = await fetch(`/trains/${encodeURIComponent(num)}/status${atParam}`);
+        if (!res.ok) {
+          body.innerHTML = "<p class='p-6 text-[#991B1B] font-mono'>Train not found for tracking.</p>";
+          return;
+        }
+        currentTrackData = await res.json();
+        document.getElementById("modal-title").textContent = `${currentTrackData.number} — Track`;
+        document.getElementById("modal-sub").textContent = currentTrackData.name;
+        renderTrackView();
+      }
+
+      function drawTrackMap(data, effectivePos, activeStopIdx) {
+        const mapEl = document.getElementById("track-map");
+        if (!mapEl) return;
+        if (trackMap) {
+          trackMap.remove();
+          trackMap = null;
+          trackLayer = null;
+        }
+        trackMap = L.map("track-map").setView([22.5, 79.0], 5);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap",
+        }).addTo(trackMap);
+        trackLayer = L.layerGroup().addTo(trackMap);
+
+        const coords = data.stops
+          .map((s, idx) => ({ idx, lat: s.lat, lng: s.lng, code: s.station_code, name: s.station_name, is_halt: s.is_halt }))
+          .filter((p) => p.lat != null && p.lng != null);
+        if (!coords.length) return;
+
+        const passedPts = [];
+        const aheadPts = [];
+        coords.forEach((p) => {
+          if (p.idx <= activeStopIdx) passedPts.push([p.lat, p.lng]);
+          if (p.idx >= activeStopIdx) aheadPts.push([p.lat, p.lng]);
+        });
+        if (effectivePos && !effectivePos.at_station) {
+          passedPts.push([effectivePos.lat, effectivePos.lng]);
+          aheadPts.unshift([effectivePos.lat, effectivePos.lng]);
+        }
+
+        if (passedPts.length >= 2) {
+          L.polyline(passedPts, { color: "#15803D", weight: 4.5, opacity: 0.92 }).addTo(trackLayer);
+        }
+        if (aheadPts.length >= 2) {
+          L.polyline(aheadPts, { color: "#0B2545", weight: 3.5, dashArray: "6,6", opacity: 0.78 }).addTo(trackLayer);
+        }
+
+        coords.forEach((p) => {
+          if (!p.is_halt && p.idx !== 0 && p.idx !== data.stops.length - 1) return;
+          const isPassed = p.idx <= activeStopIdx;
+          L.circleMarker([p.lat, p.lng], {
+            radius: 3.5,
+            color: isPassed ? "#15803D" : "#0B2545",
+            fillColor: "#FFFFFF",
+            weight: 2,
+            fillOpacity: 1,
+          })
+            .bindPopup(`${escapeHtml(p.code)} — ${escapeHtml(p.name)}`)
+            .addTo(trackLayer);
+        });
+
+        if (effectivePos) {
+          const trainIcon = L.divIcon({
+            className: "",
+            html: `<div style="width:28px;height:28px;overflow:hidden;border-radius:7px;background:#0B2545;border:2px solid #FFFFFF;box-shadow:0 2px 8px rgba(11,37,69,0.45);display:flex;align-items:center;justify-content:center;"><img src="/favicon.svg?v=2" width="22" height="22" style="width:22px;height:22px;max-width:22px;max-height:22px;display:block;border-radius:4px;" alt="" /></div>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
+          });
+          L.marker([effectivePos.lat, effectivePos.lng], { icon: trainIcon })
+            .bindPopup(`<strong>${escapeHtml(data.number)}</strong><br/>${escapeHtml(effectivePos.label || "")}`)
+            .addTo(trackLayer);
+        }
+
+        if (userGpsCoords) {
+          L.circleMarker([userGpsCoords.lat, userGpsCoords.lng], {
+            radius: 7,
+            color: "#FFFFFF",
+            fillColor: "#2563EB",
+            weight: 2.5,
+            fillOpacity: 1,
+          })
+            .bindPopup(`Your GPS (±${userGpsCoords.acc}m)`)
+            .addTo(trackLayer);
+        }
+
+        const bounds = coords.map((p) => [p.lat, p.lng]);
+        setTimeout(() => {
+          if (!trackMap) return;
+          trackMap.invalidateSize();
+          if (effectivePos) {
+            trackMap.fitBounds(bounds, { padding: [26, 26] });
+          } else {
+            trackMap.fitBounds(bounds, { padding: [26, 26] });
+          }
+        }, 80);
+      }
+
+      function renderTrackView() {
+        const body = document.getElementById("modal-body");
+        if (!currentTrackData) return;
+        const d = currentTrackData;
+
+        let activeStopIdx = -1;
+        let sourceBadgeClass = "bg-[#FEF6E7] text-[#92400E] border-[#F2D399]";
+        let sourceText = d.source_label;
+        let statusLine = d.status_summary;
+        let effectivePos = d.position ? { ...d.position, label: d.status_summary } : null;
+        let gpsWarning = "";
+
+        if (d.is_live) {
+          sourceBadgeClass = "bg-[#ECFDF3] text-[#14532D] border-[#BBF7D0]";
+        }
+
+        if (userGpsCoords) {
+          const snap = findNearestStopIndex(d.stops, userGpsCoords.lat, userGpsCoords.lng);
+          if (snap.idx >= 0) {
+            activeStopIdx = snap.idx;
+            const st = d.stops[snap.idx];
+            sourceBadgeClass = "bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]";
+            sourceText = "Your GPS location";
+            const distTxt = snap.km < 1 ? `${Math.round(snap.km * 1000)} m` : `${snap.km.toFixed(1)} km`;
+            statusLine = `Nearest station: ${st.station_name} (${st.station_code}) · ~${distTxt} away`;
+            effectivePos = {
+              lat: userGpsCoords.lat,
+              lng: userGpsCoords.lng,
+              at_station: true,
+              distance_done_km: st.distance_km,
+              distance_left_km: d.stops[d.stops.length - 1]?.distance_km != null && st.distance_km != null
+                ? Math.max(0, d.stops[d.stops.length - 1].distance_km - st.distance_km)
+                : null,
+              label: statusLine,
+            };
+            if (snap.km > 25) {
+              gpsWarning = `<div class="rounded-md border border-[#F2D399] bg-[#FEF6E7] px-3 py-1.5 text-[11px] text-[#92400E]">You appear ~${Math.round(snap.km)} km away from this train's route corridor.</div>`;
+            }
+          }
+        } else {
+          // Determine active stop index from server response
+          for (let i = 0; i < d.stops.length; i++) {
+            if (d.stops[i].status === "at_station") { activeStopIdx = i; break; }
+            if (d.stops[i].status === "passed") activeStopIdx = i;
+          }
+        }
+
+        const nStops = d.stops.length;
+        const haltCount = d.stops.filter((s) => s.is_halt).length;
+        const visibleStops = d.stops
+          .map((s, origIdx) => ({ ...s, origIdx }))
+          .filter((s) => trackShowPassing || s.is_halt || s.origIdx === activeStopIdx || s.origIdx === 0 || s.origIdx === nStops - 1);
+
+        const doneKm = effectivePos?.distance_done_km;
+        const leftKm = effectivePos?.distance_left_km;
+        const isDocked = userGpsCoords ? true : Boolean(d.position?.at_station);
+
+        const timelineRows = visibleStops
+          .map((s, vIdx) => {
+            const isPassed = s.origIdx < activeStopIdx || (s.origIdx === activeStopIdx && !isDocked);
+            const isCurrentStop = s.origIdx === activeStopIdx && isDocked;
+            const nextVisible = visibleStops[vIdx + 1];
+            const trainBetweenHereAndNext =
+              !isDocked &&
+              s.origIdx <= activeStopIdx &&
+              (!nextVisible || nextVisible.origIdx > activeStopIdx);
+
+            const dotClass = isCurrentStop
+              ? "bg-navy border-white ring-2 ring-navy"
+              : isPassed
+                ? "bg-[#15803D] border-[#15803D]"
+                : "bg-white border-slate-400";
+            const lineTopClass = s.origIdx <= activeStopIdx ? "bg-[#15803D]" : "bg-rule";
+            const lineBotClass = s.origIdx < activeStopIdx ? "bg-[#15803D]" : "bg-rule";
+
+            const betweenMarker = trainBetweenHereAndNext
+              ? `<div class="relative flex items-stretch gap-3 px-3 bg-[#FAF9F6] border-y border-[#ECEAE2]">
+                  <div class="w-11 shrink-0 py-1.5 text-right font-mono text-[9px] text-slate-400">EST.</div>
+                  <div class="relative flex flex-col items-center justify-center w-5 shrink-0">
+                    <span class="w-0.5 h-full bg-rule absolute top-0 bottom-0"></span>
+                    <span class="relative z-10 inline-flex h-6 w-6 items-center justify-center rounded-[5px] bg-navy border border-white shadow">
+                      <img src="/favicon.svg?v=2" width="18" height="18" alt="" class="rounded-[3px]" />
+                    </span>
+                  </div>
+                  <div class="min-w-0 flex-1 py-2 flex items-center justify-between gap-2">
+                    <span class="font-mono text-[10px] font-semibold text-navy truncate">
+                      ${escapeHtml(d.number)} in transit${d.position ? ` · ${Math.round((d.position.segment_progress || 0) * 100)}% toward ${escapeHtml(d.position.next_code)}` : ""}
+                    </span>
+                  </div>
+                </div>`
+              : "";
+
+            return `
+              <div class="relative flex items-stretch gap-3 px-3 ${isCurrentStop ? "bg-[#EFF6FF]/60" : s.is_halt ? "bg-white" : "bg-paper/45 text-slate-400"}">
+                <div class="w-11 shrink-0 py-2.5 text-right font-mono text-[10px] tabular leading-tight">
+                  <div class="${s.is_halt ? "font-semibold text-ink" : "text-slate-400"}">${s.origIdx === 0 ? "--" : s.arr_time}</div>
+                  <div class="${s.is_halt ? "text-slate-500" : "text-slate-400"}">${s.origIdx === nStops - 1 ? "--" : s.dep_time}</div>
+                </div>
+                <div class="relative flex flex-col items-center w-5 shrink-0">
+                  <span class="w-0.5 flex-1 ${vIdx === 0 ? "bg-transparent" : lineTopClass}"></span>
+                  ${isCurrentStop
+                    ? `<span class="relative z-10 inline-flex h-6 w-6 items-center justify-center rounded-[5px] bg-navy border border-white shadow"><img src="/favicon.svg?v=2" width="18" height="18" alt="" class="rounded-[3px]" /></span>`
+                    : `<span class="relative z-10 h-3 w-3 rounded-full border-2 ${dotClass}"></span>`}
+                  <span class="w-0.5 flex-1 ${vIdx === visibleStops.length - 1 ? "bg-transparent" : lineBotClass}"></span>
+                </div>
+                <div class="min-w-0 flex-1 py-2.5 flex items-center justify-between gap-2 border-b border-[#ECEAE2]">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-mono text-[11px] font-bold ${isCurrentStop ? "text-navy" : s.is_halt ? "text-ink" : "text-slate-400"}">${escapeHtml(s.station_code)}</span>
+                      <span class="text-xs font-medium truncate ${isCurrentStop ? "text-navy" : s.is_halt ? "text-ink" : "text-slate-400"}">${escapeHtml(s.station_name)}</span>
+                      ${isCurrentStop ? `<span class="rounded-sm bg-navy px-1.5 py-px font-mono text-[9px] font-semibold text-white">HERE</span>` : ""}
+                      ${s.delay_min != null && s.delay_min > 0 ? `<span class="rounded-sm bg-[#FDF2F2] border border-[#E5B8B8] px-1 py-px font-mono text-[9px] text-[#991B1B]">+${s.delay_min}m</span>` : ""}
+                    </div>
+                    <div class="font-mono text-[10px] text-slate-500 mt-0.5">
+                      Day ${s.day}${s.halt_min ? ` · ${s.halt_min}m halt` : ""}
+                    </div>
+                  </div>
+                  <div class="shrink-0 text-right font-mono text-[10px] text-slate-500 tabular">
+                    ${s.distance_km != null ? `${s.distance_km} km` : "--"}
+                  </div>
+                </div>
+              </div>
+              ${betweenMarker}`;
+          })
+          .join("");
+
+        body.innerHTML = `
+          <div class="border-b border-rule bg-[#FAF9F6] px-4 py-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <span class="rounded-sm border px-2 py-0.5 font-mono text-[10px] font-semibold ${sourceBadgeClass}">${escapeHtml(sourceText)}</span>
+                <span class="font-mono text-[10px] text-slate-500 tabular">Updated ${escapeHtml(d.checked_at_ist)}</span>
+                <span class="text-xs font-semibold text-navy truncate">${escapeHtml(statusLine)}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                ${userGpsCoords
+                  ? `<button type="button" onclick="clearUserGps()" class="rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-semibold text-[#1E40AF] hover:bg-white transition">Exit GPS Mode</button>`
+                  : `<button type="button" onclick="requestUserGps()" class="rounded-md border border-navy bg-navy px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-navy-soft transition">I'm on this train (GPS)</button>`}
+                <a href="https://enquiry.indianrail.gov.in/" target="_blank" rel="noopener noreferrer" class="rounded-md border border-rule bg-white px-2.5 py-1 text-[11px] font-semibold text-navy hover:border-navy transition">Verify on NTES ↗</a>
+              </div>
+            </div>
+            ${gpsWarning}
+            ${d.total_span_min > 0 ? `
+            <div class="flex flex-wrap items-center gap-2.5 pt-1 border-t border-[#E5E2D9] text-[11px]">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-slate-500 shrink-0">Route Scrubber</span>
+              <input type="range" min="0" max="${d.total_span_min}" value="${trackPreviewMin != null ? trackPreviewMin : d.elapsed_min}" oninput="onTrackScrub(this.value)" class="flex-1 min-w-[140px] accent-navy cursor-pointer" />
+              <span id="scrub-time-lbl" class="font-mono text-[10px] font-semibold text-navy tabular w-16 text-right">+${fmtDur(trackPreviewMin != null ? trackPreviewMin : d.elapsed_min)}</span>
+              ${trackPreviewMin != null ? `<button type="button" onclick="resetTrackToNow()" class="font-mono text-[10px] font-semibold text-signal hover:underline shrink-0">Reset Now</button>` : ""}
+              ${doneKm != null && leftKm != null ? `<span class="font-mono text-[10px] text-slate-600 tabular shrink-0">${doneKm} km done · ${leftKm} km left</span>` : ""}
+            </div>` : ""}
+          </div>
+
+          <div class="grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-0">
+            <div class="min-w-0 border-b lg:border-b-0 lg:border-r border-rule flex flex-col max-h-[58vh]">
+              <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 bg-panel border-b border-rule text-[11px] text-slate-600 shrink-0">
+                <span><strong class="font-mono text-navy">${visibleStops.length}</strong> stations shown${!trackShowPassing ? ` (${haltCount} halts)` : ""}</span>
+                <label class="inline-flex items-center gap-1.5 font-medium cursor-pointer">
+                  <input type="checkbox" ${trackShowPassing ? "checked" : ""} onchange="toggleTrackPassing(this.checked)" class="rounded accent-navy" />
+                  Show passing (${nStops - haltCount})
+                </label>
+              </div>
+              <div class="overflow-y-auto flex-1">${timelineRows}</div>
+            </div>
+
+            <div class="min-w-0 bg-paper/40 flex flex-col">
+              <div class="flex items-center justify-between px-3.5 py-2 bg-panel border-b border-rule text-[10px] font-mono text-slate-600">
+                <span class="font-semibold text-navy">${escapeHtml(d.from_code)} → ${escapeHtml(d.to_code)}</span>
+                <span class="flex items-center gap-2.5">
+                  <span class="inline-flex items-center gap-1"><span class="h-0.5 w-3 bg-[#15803D] inline-block"></span>Passed</span>
+                  <span class="inline-flex items-center gap-1"><span class="h-0.5 w-3 border-t-2 border-dashed border-navy inline-block"></span>Ahead</span>
+                </span>
+              </div>
+              <div id="track-map"></div>
+              <div class="px-3.5 py-2.5 border-t border-rule bg-[#FAF9F6] text-[10px] text-slate-600 leading-relaxed">
+                ${escapeHtml(d.note)}
+              </div>
+            </div>
+          </div>`;
+
+        drawTrackMap(d, effectivePos, activeStopIdx);
       }
 
       (function attachTrainLookup() {
@@ -1076,7 +1513,7 @@
             const items = data.suggestions || [];
             if (!items.length) { dd.classList.add("hidden"); return; }
             dd.innerHTML = items
-              .map(tr => `<li onmousedown="openTrainModal('${escapeHtml(tr.number)}')" class="px-3 py-2 text-xs cursor-pointer hover:bg-paper flex justify-between gap-2"><span><strong class="font-mono text-navy">${escapeHtml(tr.number)}</strong> — ${escapeHtml(tr.name)}</span><span class="font-mono text-slate-400 shrink-0">${escapeHtml(tr.from_code)}→${escapeHtml(tr.to_code)}</span></li>`)
+              .map(tr => `<li onmousedown="${activeModalTab === "track" ? "openTrainTrack" : "openTrainModal"}('${escapeHtml(tr.number)}')" class="px-3 py-2 text-xs cursor-pointer hover:bg-paper flex justify-between gap-2"><span><strong class="font-mono text-navy">${escapeHtml(tr.number)}</strong> — ${escapeHtml(tr.name)}</span><span class="font-mono text-slate-400 shrink-0">${escapeHtml(tr.from_code)}→${escapeHtml(tr.to_code)}</span></li>`)
               .join("");
             dd.classList.remove("hidden");
           }, 150);
@@ -1084,7 +1521,9 @@
         inp.addEventListener("keydown", (e) => {
           if (e.key === "Enter" && inp.value.trim()) {
             e.preventDefault();
-            openTrainModal(inp.value.trim().split(" ")[0]);
+            const num = inp.value.trim().split(" ")[0];
+            if (activeModalTab === "track") openTrainTrack(num);
+            else openTrainModal(num);
           }
         });
         inp.addEventListener("blur", () => setTimeout(() => dd.classList.add("hidden"), 150));
@@ -1193,7 +1632,10 @@
                 <div class="py-2.5 text-xs space-y-0.5">
                   <div class="flex justify-between gap-2 font-semibold text-ink">
                     <span class="truncate"><span class="font-mono text-navy">${escapeHtml(d.train_number)}</span> · ${escapeHtml(d.train_name)}</span>
-                    <button type="button" onclick="openTrainModal('${escapeHtml(d.train_number)}')" class="font-mono text-[11px] text-rail hover:underline shrink-0">Stops</button>
+                    <span class="flex items-center gap-2 shrink-0">
+                      <button type="button" onclick="openTrainTrack('${escapeHtml(d.train_number)}')" class="font-mono text-[11px] text-navy hover:underline">Track</button>
+                      <button type="button" onclick="openTrainModal('${escapeHtml(d.train_number)}')" class="font-mono text-[11px] text-rail hover:underline">Stops</button>
+                    </span>
                   </div>
                   <div class="flex justify-between font-mono text-[11px] text-slate-600 tabular">
                     <span>${d.dep_time} → ${d.arr_time}</span>
