@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://railyatra-split.onrender.com"><img src="https://img.shields.io/badge/Live_Demo-Render-0B2545?style=flat-square" alt="Live Demo" /></a>
+  <a href="https://colab.research.google.com/github/Ujjaval-gupta-10/railyatra-split/blob/main/notebooks/railyatra_demo.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab" /></a>
   <img src="https://img.shields.io/badge/Python-3.11-163A63?style=flat-square&logo=python&logoColor=white" alt="Python 3.11" />
   <img src="https://img.shields.io/badge/FastAPI-0.168-0F766E?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
   <a href="https://github.com/Ujjaval-gupta-10/railyatra-split/actions/workflows/ci.yml"><img src="https://github.com/Ujjaval-gupta-10/railyatra-split/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
