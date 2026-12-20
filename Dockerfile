@@ -16,7 +16,11 @@ COPY backend/ .
 # keeping the GitHub repo under 1 MB and removing raw JSONs in the same layer.
 RUN python scripts/download_data.py --out-dir /tmp/rail_data \
     && python scripts/ingest.py --data-dir /tmp/rail_data \
-    && rm -rf /tmp/rail_data
+    && rm -rf /tmp/rail_data \
+    && useradd --create-home --shell /bin/sh appuser \
+    && chown -R appuser:appuser /app
+
+USER appuser
 
 EXPOSE 10000
 
