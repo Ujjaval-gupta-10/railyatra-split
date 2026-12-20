@@ -12,7 +12,7 @@
   <a href="https://railyatra-split.onrender.com"><img src="https://img.shields.io/badge/Live_Demo-Render-0B2545?style=flat-square" alt="Live Demo" /></a>
   <img src="https://img.shields.io/badge/Python-3.11-163A63?style=flat-square&logo=python&logoColor=white" alt="Python 3.11" />
   <img src="https://img.shields.io/badge/FastAPI-0.168-0F766E?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
-  <img src="https://img.shields.io/badge/Tests-10_passed-15803D?style=flat-square" alt="10 Tests Passed" />
+  <a href="https://github.com/Ujjaval-gupta-10/railyatra-split/actions/workflows/ci.yml"><img src="https://github.com/Ujjaval-gupta-10/railyatra-split/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Docker-Ready-1D4ED8?style=flat-square&logo=docker&logoColor=white" alt="Docker Ready" />
 </p>
 
@@ -27,7 +27,7 @@
 
 When direct Indian Railways trains are heavily waitlisted, breaking the journey at an intermediate junction (`A → B → C`) often opens up confirmed seats on each leg. Checking every junction manually across timetables is tedious — and many naive split-route scripts pick absurd detours or risky 10-minute transfers.
 
-**RailYatra Split** solves that using real open-source **DataMeet Indian Railways** schedules (`8,990` stations, `5,208` trains, `417,080` stops), ranking realistic 2-leg connections with safe buffers, corridor pruning, an India-only vector track map, a `Where Is My Train`–style schedule/GPS tracker, and a 100% legal manual 10 AM Tatkal prep drawer.
+**RailYatra Split** solves that using real open-source **DataMeet Indian Railways** schedules (`8,990` stations, `5,208` trains, `417,080` stops), ranking realistic 2-leg connections with safe buffers, corridor pruning, an India-only vector track map, a `Where Is My Train`–style schedule/GPS tracker, and a manual 10 AM Tatkal prep drawer.
 
 ---
 
@@ -59,7 +59,7 @@ When direct Indian Railways trains are heavily waitlisted, breaking the journey 
   - **Pluggable Live Delay Hook:** ready for an optional RapidAPI key (`RAPIDAPI_KEY`) with 120s TTL caching; falls back honestly to scheduled IST position otherwise.
 - **IRCTC-Style Train Schedule Modal:**
   - Shows scheduled halts by default (with a `Show passing stations` toggle for curve points), halt durations (`mm:ss`), and Haversine-scaled cumulative distances.
-- **Manual 10 AM Tatkal Prep Drawer (Section 143 Compliant):**
+- **Manual 10 AM Tatkal Prep Drawer:**
   - Live IST clock, AC (`10:00`) & Sleeper (`11:00`) countdowns, optional `09:50`/`10:50` chime alert, quick-copy passenger card stored **only in browser `localStorage`**, manual checklist, and one-click handoff to official IRCTC (`Book L1 ↗` / `Book L2 ↗`).
 - **Shareable Route Links & Custom Branding:**
   - Every search syncs into URL query parameters (`?from=&to=&date=&min_buffer=&max_buffer=&class=&exclude_passenger=`).
@@ -152,9 +152,9 @@ The repo includes a ready-to-deploy `Dockerfile` and `render.yaml`:
 
 ---
 
-## Legal Notice & Honest Limitations
+## Notice & Honest Limitations
 
-- **100% Legal / Section 143 Compliant:** No automated IRCTC ticket booking, no auto-clickers, no login automation, and no CAPTCHA bypass. The 10 AM Tatkal Prep drawer stores passenger details **strictly in your browser's `localStorage`** for manual copy-paste on official IRCTC.
+- **Booking Scope:** This tool does not automate booking, log in to IRCTC, or bypass CAPTCHA. It shows timings and a manual checklist only. The 10 AM Tatkal Prep drawer stores passenger details **strictly in your browser's `localStorage`** for manual copy-paste on official IRCTC.
 - **Not Affiliated with Indian Railways / IRCTC:** RailYatra Split is an independent educational/portfolio project.
 - **Timetable Snapshot:** Built on the open-source DataMeet community snapshot, which does **not** include live delays, live seat availability, or `MON–SUN` running days — always verify on official **IRCTC / NTES** before travel.
 - **Illustrative Fares:** Shown INR values are distance-based estimates labeled `est.`, not official IRCTC fares.

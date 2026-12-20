@@ -28,7 +28,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 app = FastAPI(
     title="RailYatra Split API",
-    description="Indian Railways break-journey route finder & legal manual Tatkal prep helper.",
+    description="Indian Railways break-journey route finder and manual Tatkal checklist helper.",
     version="1.0.0",
 )
 
