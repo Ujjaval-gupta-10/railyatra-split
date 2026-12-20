@@ -51,6 +51,7 @@ _ICON_ASSETS: dict[str, tuple[str, str]] = {
     "/icon-512.png": ("icon-512.png", "image/png"),
     "/site.webmanifest": ("site.webmanifest", "application/manifest+json"),
     "/india.geojson": ("india.geojson", "application/geo+json"),
+    "/BingSiteAuth.xml": ("BingSiteAuth.xml", "application/xml"),
 }
 
 
