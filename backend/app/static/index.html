@@ -80,9 +80,24 @@
       @media (max-width: 639px) {
         #track-map { height: 240px; }
       }
-      /* Subtle railway map styling */
-      .leaflet-tile-pane {
-        filter: saturate(0.82) contrast(1.02);
+      /* Clean India-only atlas canvas (zero external world tiles) */
+      .leaflet-container {
+        background: #e7edf3 !important;
+        font-family: "IBM Plex Sans", system-ui, sans-serif !important;
+      }
+      .india-city-lbl {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: #64748b;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        pointer-events: none;
+        text-shadow: 0 0 3px #ffffff, 0 0 3px #ffffff;
       }
       .track-line-1 {
         background: repeating-linear-gradient(90deg, #0f766e 0 6px, transparent 6px 10px);
@@ -753,12 +768,97 @@
         return val.split("—")[0].split(" ")[0].trim().toUpperCase();
       }
 
+      const INDIA_BOUNDS = L.latLngBounds([6.2, 66.8], [37.6, 98.5]);
+      const INDIA_REF_CITIES = [
+        ["Delhi", 28.64, 77.22, "right"],
+        ["Mumbai", 19.07, 72.88, "left"],
+        ["Kolkata", 22.58, 88.34, "right"],
+        ["Chennai", 13.08, 80.27, "right"],
+        ["Bengaluru", 12.97, 77.59, "left"],
+        ["Hyderabad", 17.39, 78.49, "left"],
+        ["Ahmedabad", 23.02, 72.57, "left"],
+        ["Jaipur", 26.91, 75.79, "left"],
+        ["Lucknow", 26.85, 80.95, "right"],
+        ["Patna", 25.60, 85.14, "right"],
+        ["Bhopal", 23.26, 77.41, "right"],
+        ["Nagpur", 21.15, 79.09, "right"],
+        ["Guwahati", 26.18, 91.74, "right"],
+        ["Pune", 18.52, 73.86, "right"],
+        ["Kochi", 9.93, 76.27, "left"],
+        ["Vizag", 17.69, 83.22, "right"],
+        ["Bhubaneswar", 20.27, 85.84, "right"],
+        ["Amritsar", 31.63, 74.87, "right"],
+        ["Srinagar", 34.08, 74.80, "right"],
+        ["TVM", 8.52, 76.94, "right"],
+      ];
+      let indiaGeoJsonCache = null;
+
+      async function loadIndiaGeoJson() {
+        if (indiaGeoJsonCache) return indiaGeoJsonCache;
+        try {
+          const res = await fetch("/india.geojson");
+          if (res.ok) indiaGeoJsonCache = await res.json();
+        } catch {}
+        return indiaGeoJsonCache;
+      }
+
+      function createIndiaMap(elId) {
+        const m = L.map(elId, {
+          center: [22.3, 79.5],
+          zoom: 4.5,
+          zoomSnap: 0.5,
+          minZoom: 4,
+          maxZoom: 11,
+          maxBounds: INDIA_BOUNDS,
+          maxBoundsViscosity: 1.0,
+          attributionControl: true,
+        });
+        m.attributionControl.setPrefix("India Outline: DataMeet (SOI)");
+
+        // Crisp subtle landmass + reference city labels (zero world clutter, zero API keys)
+        const baseLayer = L.layerGroup().addTo(m);
+        INDIA_REF_CITIES.forEach(([name, lat, lng, align]) => {
+          L.circleMarker([lat, lng], {
+            radius: 1.6,
+            color: "#94a3b8",
+            fillColor: "#94a3b8",
+            fillOpacity: 0.9,
+            weight: 1,
+            interactive: false,
+          }).addTo(baseLayer);
+          const isLeft = align === "left";
+          L.marker([lat, lng], {
+            interactive: false,
+            icon: L.divIcon({
+              className: "india-city-lbl",
+              html: `<span style="display:inline-block;${isLeft ? "transform:translateX(-100%);margin-left:-4px;" : "margin-left:4px;"}">${name}</span>`,
+              iconSize: [0, 0],
+              iconAnchor: [0, 5],
+            }),
+          }).addTo(baseLayer);
+        });
+
+        loadIndiaGeoJson().then((geo) => {
+          if (!geo || !m._container) return;
+          const shape = L.geoJSON(geo, {
+            interactive: false,
+            style: {
+              fillColor: "#FAF9F5",
+              fillOpacity: 1,
+              color: "#64748B",
+              weight: 1.2,
+            },
+          });
+          shape.addTo(baseLayer);
+          shape.bringToBack();
+        });
+
+        return m;
+      }
+
       function initMap() {
         if (!map) {
-          map = L.map("route-map").setView([22.5, 79.0], 5);
-          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            attribution: "&copy; OpenStreetMap",
-          }).addTo(map);
+          map = createIndiaMap("route-map");
           routeLayer = L.layerGroup().addTo(map);
         }
       }
@@ -1239,10 +1339,7 @@
           trackMap = null;
           trackLayer = null;
         }
-        trackMap = L.map("track-map").setView([22.5, 79.0], 5);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "&copy; OpenStreetMap",
-        }).addTo(trackMap);
+        trackMap = createIndiaMap("track-map");
         trackLayer = L.layerGroup().addTo(trackMap);
 
         const coords = data.stops
