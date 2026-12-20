@@ -8,26 +8,29 @@
     <!-- Solid IR Coach Navy base -->
     <rect width="512" height="512" fill="#0B2545" />
     <!-- Signal Vermilion livery bar along bottom -->
-    <rect x="0" y="454" width="512" height="58" fill="#C2410C" />
+    <rect x="0" y="458" width="512" height="54" fill="#C2410C" />
 
-    <!-- Main stem into junction (Leg 1 teal) -->
-    <line x1="88" y1="236" x2="214" y2="236" stroke="#2DD4BF" stroke-width="46" stroke-linecap="round" />
+    <!-- Perspective sleepers tucked cleanly inside rails -->
+    <line x1="176" y1="364" x2="336" y2="364" stroke="#94A3B8" stroke-width="20" stroke-linecap="butt" />
+    <line x1="138" y1="416" x2="374" y2="416" stroke="#CBD5E1" stroke-width="22" stroke-linecap="butt" />
 
-    <!-- Upper branch: Leg 1 solid teal -->
-    <path d="M 214 236 L 316 142 L 404 142" fill="none" stroke="#2DD4BF" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- Diverging rails (L1 teal, L2 amber) -->
+    <line x1="208" y1="306" x2="108" y2="438" stroke="#2DD4BF" stroke-width="32" stroke-linecap="round" />
+    <line x1="304" y1="306" x2="404" y2="438" stroke="#F59E0B" stroke-width="32" stroke-linecap="round" />
 
-    <!-- Lower branch: Leg 2 solid amber with crisp transfer break -->
-    <line x1="214" y1="236" x2="294" y2="310" stroke="#F59E0B" stroke-width="46" stroke-linecap="round" />
-    <line x1="348" y1="330" x2="404" y2="330" stroke="#F59E0B" stroke-width="46" stroke-linecap="round" />
+    <!-- Overhead pantograph -->
+    <path d="M 214 66 L 298 66 M 234 66 L 216 90 M 278 66 L 296 90" fill="none" stroke="#CBD5E1" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
 
-    <!-- Endpoint station dots (crisp concentric transit stops) -->
-    <circle cx="404" cy="142" r="30" fill="#FFFFFF" />
-    <circle cx="404" cy="142" r="15" fill="#0F766E" />
-    <circle cx="404" cy="330" r="30" fill="#FFFFFF" />
-    <circle cx="404" cy="330" r="15" fill="#B45309" />
-
-    <!-- Junction hub diamond (crisp white with navy core) -->
-    <rect x="168" y="190" width="92" height="92" rx="14" transform="rotate(45 214 236)" fill="#FFFFFF" />
-    <circle cx="214" cy="236" r="24" fill="#0B2545" />
+    <!-- Express Train Front Silhouette -->
+    <rect x="148" y="88" width="216" height="222" rx="52" fill="#FFFFFF" />
+    <rect x="218" y="108" width="76" height="16" rx="8" fill="#C2410C" />
+    <rect x="176" y="140" width="160" height="82" rx="18" fill="#0B2545" />
+    <line x1="194" y1="158" x2="226" y2="158" stroke="#38BDF8" stroke-width="8" stroke-linecap="round" opacity="0.55" />
+    <!-- Twin signal headlights -->
+    <circle cx="204" cy="264" r="20" fill="#0F766E" />
+    <circle cx="204" cy="264" r="9" fill="#CCFBF1" />
+    <circle cx="308" cy="264" r="20" fill="#B45309" />
+    <circle cx="308" cy="264" r="9" fill="#FEF3C7" />
+    <rect x="234" y="256" width="44" height="16" rx="8" fill="#0B2545" />
   </g>
 </svg>
