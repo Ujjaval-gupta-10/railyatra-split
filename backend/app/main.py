@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
@@ -71,6 +71,37 @@ for _route_path, (_fname, _mtype) in _ICON_ASSETS.items():
         _make_asset_route(_fname, _mtype),
         methods=["GET"],
         include_in_schema=False,
+    )
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots_txt() -> PlainTextResponse:
+    """Allow search engines to index the public site and point to sitemap.xml."""
+    body = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Sitemap: https://railyatra-split.onrender.com/sitemap.xml\n"
+    )
+    return PlainTextResponse(body, headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap_xml() -> Response:
+    """Minimal XML sitemap for Google Search Console."""
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        "  <url>\n"
+        "    <loc>https://railyatra-split.onrender.com/</loc>\n"
+        "    <changefreq>weekly</changefreq>\n"
+        "    <priority>1.0</priority>\n"
+        "  </url>\n"
+        "</urlset>\n"
+    )
+    return Response(
+        content=xml,
+        media_type="application/xml",
+        headers={"Cache-Control": "public, max-age=86400"},
     )
 
 
