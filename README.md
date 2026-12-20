@@ -83,6 +83,49 @@ flowchart LR
 
 ---
 
+## Design Decisions
+
+The notes below reflect what `backend/app/services/router.py` actually implements.
+
+### Geographic Corridor Ellipse Pruning
+- `find_routes` computes great-circle Haversine distances `total_km` (`origin → destination`), `d_orig` (`origin → hub`), and `d_dst` (`hub → destination`).
+- Candidate hubs are dropped if coordinates are missing, if `d_orig < min_hub_km` or `d_dst < min_hub_km` (where `min_hub_km = max(50.0, total_km * 0.12)` for `total_km >= 200`, else `15.0`), or if `detour = (d_orig + d_dst) / total_km` exceeds `max_detour`.
+- Detour thresholds in code:
+  - `max_detour = 1.95` when `total_km < 250`
+  - `max_detour = 1.75` otherwise
+- Per the inline comment, pruning prevents routing short trips (such as `DBG -> RXL`) through distant mega-junctions (like Bhusaval or Lucknow) solely because they have a higher `train_count`.
+- Remaining hubs are scored by `(st_hub.train_count + 1) / (detour ** 3)` and capped at the top `80` hubs (`scored_hubs[:80]`) before querying leg 2.
+- Why the exact constants `1.95`, `1.75`, `50.0`, `0.12`, `15.0`, exponent `3`, and top-`80` cap were chosen: `TODO: author to confirm`.
+
+### 90-Minute Safe-Buffer Threshold
+- `score_break_journey` labels transfers with `wait_min >= 90` as `"Safe Buffer"` (`0.0` buffer penalty).
+- Transfers with `wait_min < 90` are labeled `"Tight Buffer"` (with `+15.0` penalty for `60 <= wait_min < 90`, and `+45.0` penalty for `wait_min < 60`).
+- Why `60` and `90` minutes specifically were chosen (e.g., heuristic vs. empirical delay data): `TODO: author to confirm`.
+
+### Scoring Penalties in `score_break_journey`
+Lower score ranks better: `score = round(total_min + risk_penalty, 1)`, where `total_min = leg1_dur + wait_min + leg2_dur`.
+
+| Condition | Penalty Added | Effect |
+| --- | --- | --- |
+| `wait_min < 60` | `+45.0` | Labeled `"Tight Buffer"` |
+| `60 <= wait_min < 90` | `+15.0` | Labeled `"Tight Buffer"` |
+| `wait_min >= 90` | `+0.0` | Labeled `"Safe Buffer"` |
+| `is_awkward_overnight(arr_tod)` (`00:30`–`04:30`, i.e., `30 <= m <= 270`) | `+60.0` | Sets `overnight_warning = True` |
+| `detour_ratio > 1.15` | `+(detour_ratio - 1.15) * 240.0` | Penalizes geographic detours (inline comment: e.g., routing Bihar→Bihar via Maharashtra) |
+
+Why those exact numeric weights (`45.0`, `15.0`, `60.0`, `1.15`, `240.0`) and the `00:30`–`04:30` window were chosen: `TODO: author to confirm`.
+
+### Known Trade-offs & Limitations
+- **Daily circular wait math (no running days):** `compute_transfer_wait` computes `(dep_tod - arr_tod) % 1440` (`0..1439` min) without checking day-of-week service patterns, so a returned leg pair is not guaranteed to operate on the same calendar date.
+- **2-leg limit & per-hub cap:** Only 2-leg splits (`A → B → C`) are evaluated. `best_per_hub` keeps only the single lowest-scoring `(leg1, leg2)` pair per hub, and at most `max_splits = 12` hubs (`max_direct = 12`) are returned.
+- **Candidate hub cutoff:** Only the top `80` corridor-scored hubs are queried for leg 2; valid connections via lower-ranked hubs or hubs missing `lat`/`lng` (when `total_km > 1.0`) are skipped.
+- **Minimum leg duration filter:** Requires each leg to be at least `60` min when `min_direct_dur >= 240` or `total_km >= 350`, else `25` min. Why `60`, `240`, `350`, and `25` were chosen: `TODO: author to confirm`.
+- **Leg duration & distance approximations:** `_leg_duration` falls back to `60` min when `dep_min`/`arr_min` are missing and circular `arr_tod - dep_tod == 0`. `_build_leg` estimates track distance as `haversine_km * 1.22` (`TODO: author to confirm` basis for `1.22`).
+- **Class filter behavior:** When a class filter is active, `has_travel_class` excludes trains with an empty `classes` string.
+- **Independent per-leg fare estimates:** `combined_fares` sums `leg1_out.approx_fares[cls] + leg2_out.approx_fares[cls]` for classes present on both legs (no telescopic through-fare calculation).
+
+---
+
 ## Dataset, Benchmarks & Tests
 
 | Metric | Value |
