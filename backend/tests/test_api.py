@@ -242,6 +242,7 @@ def test_seo_and_llms_endpoints() -> None:
     assert home.status_code == 200
     assert 'rel="canonical" href="https://railyatra-split.onrender.com/"' in home.text
     assert "DDlnCLak748c8Iijm5vif_HafMm_zml80Qh5I7H4Imo" in home.text
+    assert "3F8878A1F9A829E452F38D4C632B3C05" in home.text
     m = re.search(r'<script type="application/ld\+json">(.*?)</script>', home.text, re.S)
     assert m is not None
     ld = json.loads(m.group(1))
