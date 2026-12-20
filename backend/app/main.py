@@ -76,13 +76,39 @@ for _route_path, (_fname, _mtype) in _ICON_ASSETS.items():
 
 @app.get("/robots.txt", include_in_schema=False)
 def robots_txt() -> PlainTextResponse:
-    """Allow search engines to index the public site and point to sitemap.xml."""
+    """Allow search engines and AI search crawlers to index the public site."""
     body = (
         "User-agent: *\n"
-        "Allow: /\n"
+        "Allow: /\n\n"
+        "User-agent: Googlebot\n"
+        "Allow: /\n\n"
+        "User-agent: Bingbot\n"
+        "Allow: /\n\n"
+        "User-agent: OAI-SearchBot\n"
+        "Allow: /\n\n"
+        "User-agent: GPTBot\n"
+        "Allow: /\n\n"
+        "User-agent: ChatGPT-User\n"
+        "Allow: /\n\n"
+        "User-agent: PerplexityBot\n"
+        "Allow: /\n\n"
+        "User-agent: ClaudeBot\n"
+        "Allow: /\n\n"
+        "User-agent: Google-Extended\n"
+        "Allow: /\n\n"
         "Sitemap: https://railyatra-split.onrender.com/sitemap.xml\n"
     )
     return PlainTextResponse(body, headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/llms.txt", include_in_schema=False)
+def llms_txt() -> FileResponse:
+    """Serve concise Markdown summary for AI search crawlers and LLM agents."""
+    return FileResponse(
+        STATIC_DIR / "llms.txt",
+        media_type="text/plain; charset=utf-8",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
 
 
 @app.get("/sitemap.xml", include_in_schema=False)

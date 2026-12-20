@@ -10,18 +10,92 @@
     />
     <meta name="theme-color" content="#0B2545" />
     <meta name="google-site-verification" content="DDlnCLak748c8Iijm5vif_HafMm_zml80Qh5I7H4Imo" />
+    <link rel="canonical" href="https://railyatra-split.onrender.com/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=2" />
     <link rel="shortcut icon" href="/favicon.ico?v=2" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
     <link rel="manifest" href="/site.webmanifest?v=2" />
-    <meta property="og:title" content="RailYatra Split — Break-Journey Timetable" />
+    <meta property="og:title" content="RailYatra Split — Indian Railways Break-Journey Timetable" />
+    <meta property="og:site_name" content="RailYatra Split" />
+    <meta property="og:url" content="https://railyatra-split.onrender.com/" />
     <meta
       property="og:description"
       content="Direct train waitlisted? Find realistic 2-leg Indian Railways break journeys across 5,208 trains and 8,990 stations."
     />
-    <meta property="og:image" content="/icon-512.png?v=2" />
+    <meta property="og:image" content="https://railyatra-split.onrender.com/icon-512.png?v=2" />
     <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="RailYatra Split — Indian Railways Break-Journey Timetable" />
+    <meta
+      name="twitter:description"
+      content="Find realistic 2-leg Indian Railways break journeys with safe transfer buffers, India-only vector maps, and a manual Tatkal checklist."
+    />
+    <meta name="twitter:image" content="https://railyatra-split.onrender.com/icon-512.png?v=2" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "RailYatra Split",
+            "url": "https://railyatra-split.onrender.com/",
+            "description": "Indian Railways 2-leg break-journey route finder with geographic corridor pruning, an India-only vector map, a schedule/GPS train tracker, and a manual Tatkal checklist.",
+            "applicationCategory": "TravelApplication",
+            "operatingSystem": "Web",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "INR"
+            },
+            "author": {
+              "@type": "Person",
+              "name": "Ujjaval Gupta",
+              "url": "https://github.com/Ujjaval-gupta-10"
+            },
+            "codeRepository": "https://github.com/Ujjaval-gupta-10/railyatra-split"
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is RailYatra Split?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "RailYatra Split is a free web tool that finds realistic 2-leg Indian Railways break journeys (A to B to C) across 8,990 stations, 5,208 trains, and 417,080 stops from the open-source DataMeet timetable snapshot."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does RailYatra Split automate IRCTC booking?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. This tool does not automate booking, log in to IRCTC, or bypass CAPTCHA. It shows timings and a manual checklist only."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Are the train timings, delays, and fares live?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Default routes, scheduled train positions, and distance-based INR fare estimates (marked est.) come from the open DataMeet timetable snapshot without live delays, seat availability, or MON-SUN running days. Always verify on official IRCTC or NTES before travel."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does the Track Train feature work?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Track Train plots every stop on an India-only vector map with a vertical station timeline, a Route Scrubber slider, and an optional browser-local GPS mode that snaps your device coordinates to the nearest station without sending location data to the server."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -390,6 +464,51 @@
         <div class="border-t border-[#E5E2D9] bg-[#FAF9F6] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
           <span>Every split compares scheduled arrival + transfer buffer against next departure, highlighting overnight waits (00:30–04:30).</span>
           <button type="button" onclick="toggleDrawer(true)" class="font-semibold text-navy hover:underline shrink-0">Open manual 10 AM Tatkal checklist →</button>
+        </div>
+      </section>
+
+      <!-- Compact Crawlable FAQ (keeps answers readable for users, Google & AI search) -->
+      <section aria-label="Frequently Asked Questions" class="rounded-lg border border-rule bg-white overflow-hidden">
+        <div class="bg-panel px-4 py-2 border-b border-rule">
+          <h2 class="text-[10px] font-mono font-semibold uppercase tracking-[0.12em] text-navy">Frequently Asked Questions</h2>
+        </div>
+        <div class="divide-y divide-[#ECEAE2] text-xs">
+          <details class="group px-4 py-2.5">
+            <summary class="cursor-pointer font-semibold text-ink list-none flex items-center justify-between gap-2">
+              <span>What is RailYatra Split?</span>
+              <span class="font-mono text-slate-400 group-open:rotate-45 transition-transform">+</span>
+            </summary>
+            <p class="mt-1.5 text-slate-600 leading-relaxed">
+              RailYatra Split is a free web tool that finds realistic 2-leg Indian Railways break journeys (<span class="font-mono text-ink">A → B → C</span>) across 8,990 stations, 5,208 trains, and 417,080 stops from the open-source DataMeet timetable snapshot.
+            </p>
+          </details>
+          <details class="group px-4 py-2.5">
+            <summary class="cursor-pointer font-semibold text-ink list-none flex items-center justify-between gap-2">
+              <span>Does RailYatra Split automate IRCTC booking?</span>
+              <span class="font-mono text-slate-400 group-open:rotate-45 transition-transform">+</span>
+            </summary>
+            <p class="mt-1.5 text-slate-600 leading-relaxed">
+              No. This tool does not automate booking, log in to IRCTC, or bypass CAPTCHA. It shows timings and a manual checklist only.
+            </p>
+          </details>
+          <details class="group px-4 py-2.5">
+            <summary class="cursor-pointer font-semibold text-ink list-none flex items-center justify-between gap-2">
+              <span>Are the train timings, delays, and fares live?</span>
+              <span class="font-mono text-slate-400 group-open:rotate-45 transition-transform">+</span>
+            </summary>
+            <p class="mt-1.5 text-slate-600 leading-relaxed">
+              No. Default routes, scheduled train positions, and distance-based INR fare estimates (<span class="font-mono">est.</span>) come from the open DataMeet timetable snapshot without live delays, seat availability, or MON–SUN running days. Always verify on official IRCTC or NTES before travel.
+            </p>
+          </details>
+          <details class="group px-4 py-2.5">
+            <summary class="cursor-pointer font-semibold text-ink list-none flex items-center justify-between gap-2">
+              <span>How does the Track Train feature work?</span>
+              <span class="font-mono text-slate-400 group-open:rotate-45 transition-transform">+</span>
+            </summary>
+            <p class="mt-1.5 text-slate-600 leading-relaxed">
+              Track Train plots every stop on an India-only vector map with a vertical station timeline, a Route Scrubber slider, and an optional browser-local GPS mode that snaps your device coordinates to the nearest station without sending location data to the server.
+            </p>
+          </details>
         </div>
       </section>
 

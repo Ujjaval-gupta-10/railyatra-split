@@ -214,3 +214,36 @@ def test_train_status_endpoint_and_interpolation() -> None:
     rd = client.get("/trains/10001")
     assert rd.status_code == 200
     assert rd.json()["stops"][0]["lat"] == pytest.approx(28.64)
+
+
+def test_seo_and_llms_endpoints() -> None:
+    import json
+    import re
+
+    client = TestClient(app)
+
+    llms = client.get("/llms.txt")
+    assert llms.status_code == 200
+    assert "RailYatra Split" in llms.text
+    assert "does not automate booking" in llms.text
+
+    robots = client.get("/robots.txt")
+    assert robots.status_code == 200
+    assert "OAI-SearchBot" in robots.text
+    assert "PerplexityBot" in robots.text
+    assert "ClaudeBot" in robots.text
+    assert "Sitemap: https://railyatra-split.onrender.com/sitemap.xml" in robots.text
+
+    sm = client.get("/sitemap.xml")
+    assert sm.status_code == 200
+    assert "https://railyatra-split.onrender.com/" in sm.text
+
+    home = client.get("/")
+    assert home.status_code == 200
+    assert 'rel="canonical" href="https://railyatra-split.onrender.com/"' in home.text
+    assert "DDlnCLak748c8Iijm5vif_HafMm_zml80Qh5I7H4Imo" in home.text
+    m = re.search(r'<script type="application/ld\+json">(.*?)</script>', home.text, re.S)
+    assert m is not None
+    ld = json.loads(m.group(1))
+    types = {item["@type"] for item in ld["@graph"]}
+    assert types == {"WebApplication", "FAQPage"}
