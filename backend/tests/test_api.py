@@ -248,3 +248,8 @@ def test_seo_and_llms_endpoints() -> None:
     ld = json.loads(m.group(1))
     types = {item["@type"] for item in ld["@graph"]}
     assert types == {"WebApplication", "FAQPage"}
+
+    # Uptime monitors (e.g., UptimeRobot) and crawlers may send HEAD requests
+    for path in ("/", "/robots.txt", "/sitemap.xml", "/llms.txt", "/BingSiteAuth.xml"):
+        assert client.head(path).status_code == 200
+    assert client.head("/health").status_code == 200

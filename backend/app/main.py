@@ -33,7 +33,7 @@ app = FastAPI(
 )
 
 
-@app.get("/", include_in_schema=False)
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def serve_home() -> FileResponse:
     """Serve the RailYatra Split web app without stale browser caching."""
     return FileResponse(
@@ -70,12 +70,12 @@ for _route_path, (_fname, _mtype) in _ICON_ASSETS.items():
     app.add_api_route(
         _route_path,
         _make_asset_route(_fname, _mtype),
-        methods=["GET"],
+        methods=["GET", "HEAD"],
         include_in_schema=False,
     )
 
 
-@app.get("/robots.txt", include_in_schema=False)
+@app.api_route("/robots.txt", methods=["GET", "HEAD"], include_in_schema=False)
 def robots_txt() -> PlainTextResponse:
     """Allow search engines and AI search crawlers to index the public site."""
     body = (
@@ -102,7 +102,7 @@ def robots_txt() -> PlainTextResponse:
     return PlainTextResponse(body, headers={"Cache-Control": "public, max-age=86400"})
 
 
-@app.get("/llms.txt", include_in_schema=False)
+@app.api_route("/llms.txt", methods=["GET", "HEAD"], include_in_schema=False)
 def llms_txt() -> FileResponse:
     """Serve concise Markdown summary for AI search crawlers and LLM agents."""
     return FileResponse(
@@ -112,7 +112,7 @@ def llms_txt() -> FileResponse:
     )
 
 
-@app.get("/sitemap.xml", include_in_schema=False)
+@app.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)
 def sitemap_xml() -> Response:
     """Minimal XML sitemap for Google Search Console."""
     xml = (
@@ -132,7 +132,7 @@ def sitemap_xml() -> Response:
     )
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health(db: Session = Depends(get_db)) -> dict[str, object]:
     """Health check with loaded dataset counts."""
     return {
