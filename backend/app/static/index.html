@@ -624,7 +624,7 @@
 
     <!-- 10 AM Tatkal Prep Slide-Over Drawer -->
     <div id="tatkal-backdrop" class="hidden fixed inset-0 z-40 bg-[#0B2545]/40" onclick="toggleDrawer(false)"></div>
-    <aside id="tatkal-drawer" role="dialog" aria-label="10 AM Tatkal Prep" class="fixed right-0 top-0 bottom-0 z-50 w-full max-w-md translate-x-full bg-white border-l border-rule shadow-2xl transition-transform duration-200 flex flex-col">
+    <div id="tatkal-drawer" role="dialog" aria-modal="true" aria-label="10 AM Tatkal Prep" class="fixed right-0 top-0 bottom-0 z-50 w-full max-w-md translate-x-full bg-white border-l border-rule shadow-2xl transition-transform duration-200 flex flex-col">
       <div class="flex items-center justify-between border-b border-rule px-5 py-3.5 bg-navy text-white nav-rule">
         <div>
           <h2 class="text-sm font-bold tracking-tight">10 AM Tatkal Prep (Manual)</h2>
@@ -706,7 +706,7 @@
           </a>
         </div>
       </div>
-    </aside>
+    </div>
 
     <!-- Toast -->
     <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-md bg-navy px-4 py-2 text-xs font-mono text-white shadow-lg border border-white/15"></div>
