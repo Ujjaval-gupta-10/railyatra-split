@@ -1,35 +1,26 @@
 # RailYatra Split
 
-> Indian Railways 2-leg break-journey route finder (`A -> B -> C`), India-only GeoJSON vector track map, schedule/GPS train tracker, and manual 10 AM Tatkal checklist built on the open-source DataMeet Indian Railways community timetable snapshot.
+> Indian Railways 2-leg break-journey route finder (`A -> B -> C`), India-only GeoJSON vector track map, schedule/GPS train tracker, and manual 10 AM Tatkal checklist built on the open-source DataMeet Indian Railways community timetable snapshot (8,990 stations, 5,208 trains, 417,080 stops).
 
-- Live App: https://railyatra-split.onrender.com/
-- Source Code: https://github.com/Ujjaval-gupta-10/railyatra-split
-- Colab API Demo: https://colab.research.google.com/github/Ujjaval-gupta-10/railyatra-split/blob/main/notebooks/railyatra_demo.ipynb
-- License: MIT
-- Author: Ujjaval Gupta (B.Tech CSE, AI & ML, VIT Bhopal)
+RailYatra Split does not automate booking, log in to IRCTC, or bypass CAPTCHA. It shows timings and a manual checklist only. It is not affiliated with Indian Railways or IRCTC, and default timings/fares come from the DataMeet snapshot without live delays, seat availability, or MON-SUN running days.
 
-## Dataset
-- Source: Open-source DataMeet Indian Railways community timetable JSON snapshot
-- Scale: 8,990 stations, 5,208 trains, 417,080 normalized stops
+## Web App & Code
 
-## Key Features
-- **2-Leg Break-Journey Routing:** Finds ranked `A -> B -> C` split connections using geographic corridor ellipse pruning (max detour 1.95x for trips under 250 km, 1.75x otherwise), circular overnight wait calculations, late-night arrival warnings (00:30-04:30), Safe Buffer (>= 90 min) vs Tight Buffer (< 90 min) labels, class filtering (`SL`, `CC`, `3A`, `2A`, `1A`), and `Skip Passenger`.
-- **India-Only Vector Atlas:** Renders a simplified 18.6 KB Survey-of-India-aligned DataMeet GeoJSON outline (`6.76N-37.08N`, `68.20E-97.42E`) inside Leaflet with zero external tile API keys and real intermediate-stop route curves.
-- **Track Train (`Live Track`):** Vertical station timeline with a synced India-only map, Route Scrubber slider, optional browser-local GPS mode (`navigator.geolocation`, no coordinates sent to the server), and a pluggable optional RapidAPI live-delay hook (TTL-cached 120s). Without a RapidAPI key, it clearly labels positions as `Scheduled position (no live delay)`.
-- **Train Schedule Modal:** Shows scheduled halts by default with a toggle for passing stations, halt durations, and Haversine-scaled cumulative distances.
-- **Manual 10 AM Tatkal Prep Drawer:** IST clock, AC (10:00) and Sleeper (11:00) countdowns, optional chime alert, quick-copy passenger card stored only in browser `localStorage`, and manual checklist with links to official IRCTC.
+- [RailYatra Split Live App](https://railyatra-split.onrender.com/): Main web app for 2-leg break-journey routing, India-only vector map, Train Schedule modal, Track Train view, and manual 10 AM Tatkal checklist.
+- [GitHub Repository](https://github.com/Ujjaval-gupta-10/railyatra-split): MIT-licensed FastAPI, SQLAlchemy, SQLite, Leaflet, Docker, and GitHub Actions CI source code by Ujjaval Gupta.
+- [Google Colab API Demo](https://colab.research.google.com/github/Ujjaval-gupta-10/railyatra-split/blob/main/notebooks/railyatra_demo.ipynb): Runnable notebook demonstrating route search and scheduled train position plotting against the live API.
 
 ## Public API Endpoints
-- `GET /health` — Service health and loaded station, train, and stop counts
-- `GET /stations/suggest?q=ND` — Station code/name autocomplete ranked by junction size
-- `GET /routes/search?from=NDLS&to=PNBE&date=2026-12-25` — Direct trains, ranked 2-leg splits, booking window dates, estimated fares, and map paths
-- `GET /trains/suggest?q=1262` — Train number or name autocomplete
-- `GET /trains/{train_number}` — Full stop timetable with halt durations, scaled distances, and coordinates
-- `GET /trains/{train_number}/status?at_min=420` — Optional live status (when configured) or honest scheduled position
-- `GET /india.geojson` — Simplified Survey-of-India-aligned GeoJSON outline
 
-## Scope & Honest Limitations
-- This tool does not automate booking, log in to IRCTC, or bypass CAPTCHA. It shows timings and a manual checklist only.
-- Not affiliated with Indian Railways or IRCTC.
-- The DataMeet timetable snapshot does not include live seat availability, live running delays, or MON-SUN train running days; always verify on official IRCTC or NTES before travel.
-- Displayed INR fares are distance-based illustrative estimates (`est.`), not official IRCTC fares.
+- [Health & Dataset Counts](https://railyatra-split.onrender.com/health): JSON status with loaded station, train, and stop counts.
+- [Station Autocomplete](https://railyatra-split.onrender.com/stations/suggest?q=ND): Station code and name suggestions ranked by junction size.
+- [Break-Journey Route Search](https://railyatra-split.onrender.com/routes/search?from=NDLS&to=PNBE): Direct trains and ranked 2-leg splits with buffer risk labels, corridor pruning, estimated fares, and stop paths.
+- [Train Autocomplete](https://railyatra-split.onrender.com/trains/suggest?q=1262): Search trains by number or name.
+- [Train Schedule Example](https://railyatra-split.onrender.com/trains/12629): Full stop timetable with halt durations, scaled cumulative distances, and coordinates.
+- [Train Position Example](https://railyatra-split.onrender.com/trains/12629/status?at_min=1335): Scheduled position along real track coordinates (or optional TTL-cached live delays when `RAPIDAPI_KEY` is configured).
+- [India GeoJSON Outline](https://railyatra-split.onrender.com/india.geojson): Simplified 18.6 KB Survey-of-India-aligned DataMeet boundary rendered directly in Leaflet.
+
+## Optional
+
+- [Sitemap](https://railyatra-split.onrender.com/sitemap.xml): XML sitemap for search engine discovery.
+- [Robots Policy](https://railyatra-split.onrender.com/robots.txt): Crawler access rules for search engines and AI search bots.

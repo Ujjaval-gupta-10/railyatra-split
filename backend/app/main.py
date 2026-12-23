@@ -60,7 +60,7 @@ def _make_asset_route(filename: str, media_type: str):
         return FileResponse(
             STATIC_DIR / filename,
             media_type=media_type,
-            headers={"Cache-Control": "public, max-age=3600"},
+            headers={"Cache-Control": "public, max-age=604800"},
         )
 
     return _serve

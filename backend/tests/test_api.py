@@ -224,7 +224,9 @@ def test_seo_and_llms_endpoints() -> None:
 
     llms = client.get("/llms.txt")
     assert llms.status_code == 200
-    assert "RailYatra Split" in llms.text
+    assert llms.text.startswith("# RailYatra Split")
+    assert "\n> " in llms.text
+    assert re.search(r"\[[^\]]+\]\(https://[^)]+\)", llms.text)
     assert "does not automate booking" in llms.text
 
     robots = client.get("/robots.txt")
